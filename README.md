@@ -5,8 +5,6 @@
 
 👉 앱 열기: https://projs08-cmd.github.io/riding-coach/
 
-> 현재는 시제품(테스트 버전)입니다.
-
 ## 주요 기능
 
 ### 코칭
