@@ -206,6 +206,7 @@ h2{font-size:22px;margin:0 0 12px}
   <p class="note">정식 앱에서는 이 카드를 이미지로 저장해 카카오톡이나 인스타그램에 바로 올릴 수 있게 만들 거예요.</p>
   <div class="ctl" style="margin-top:12px"><button id="copyBtn">기록 글로 복사</button><button class="go" id="againBtn">처음으로</button></div>
 </section>
+<div class="view" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="askT" style="margin:0 0 6px;font-size:22px">숨 고르기 3분 하고 끝낼까요?</h2><p style="color:var(--soft);margin:0 0 16px;text-align:left">느린 박자에 맞춰 천천히 페달을 돌리며 마무리하면 몸이 덜 피곤해요. '숨 고르기'에 고른 곡이 나와요.</p><button class="go" id="coolGo" style="width:100%">숨 고르기 3분 하기</button><div class="ctl" style="margin-top:10px"><button id="coolNo">바로 끝내기</button><button id="coolCancel">계속 달리기</button></div></div></div>
 <div class="view" id="view" hidden role="dialog" aria-modal="true"><img id="viewImg" alt="라이딩 중 찍은 사진"><p id="viewTxt"></p><button class="go" id="viewClose">닫기</button></div>
 <div id="toast" hidden role="status" style="position:fixed;left:16px;right:16px;bottom:20px;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:10;text-align:center"></div>
 
@@ -249,8 +250,9 @@ $('voiceNote').textContent=tts?'채팅 안에서는 Claude 목소리로 나와�
 try{speechSynthesis.onvoiceschanged=drawVoice}catch(e){}
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let lib=[];let pick=[[],[],[],[]];
+let lib=[];let pick=[[],[],[],[],[]];
 try{const v=JSON.parse(localStorage.getItem(KEY+'-pick'));if(Array.isArray(v))pick=v.map(x=>Array.isArray(x)?x:(x?[x]:[]))}catch(e){}
+while(pick.length<5)pick.push([]);
 let open=-1;
 const clock=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
 const surl=s=>s.url||(s.url=URL.createObjectURL(s.blob));
@@ -262,13 +264,14 @@ const kept=()=>tx('readonly',s=>s.getAll()).then(a=>a||[]).catch(()=>null);
 async function addFiles(files){let saved=true;for(const f of files){const s={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,''),blob:f};try{await tx('readwrite',st=>st.put(s))}catch(e){saved=false}lib.push(s)}
 lib.forEach(measure);drawLib();note(saved?`${files.length}곡을 보관함에 넣었어요.`:`${files.length}곡을 넣었어요. 이 화면에서는 저장이 안 돼서 새로 열면 다시 넣어야 해요.`)}
 function drawLib(){$('songList').innerHTML=lib.map(s=>`<div class="song"><span>♪ ${esc(s.name)}</span><button data-del="${s.id}" aria-label="${esc(s.name)} 빼기">빼기</button></div>`).join('');
-const plen=i=>{if(course===0)return i===0?300:(i===1?Infinity:0);const s=plan(course)[i];return s[1]-s[0]};
+const plen=i=>{if(course===0)return i===0?300:i===4?Infinity:i===3?180:0;const s=plan(course)[i];return s[1]-s[0]};
 const box=i=>{const ids=pick[i].filter(id=>lib.some(s=>s.id===id));const ss=ids.map(id=>lib.find(s=>s.id===id));const tot=ss.reduce((a,s)=>a+(s.dur||0),0);const len=plen(i);if(len===0)return '';
 const sum=ss.length?`곡 ${ss.length}개 · ${clock(tot)}${isFinite(len)?` / 구간 ${mins(len)}`:''}`:'곡 없음 · 박자 소리로 달려요';
-const warn=ss.length&&isFinite(len)&&tot<len-5?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. ${clock(len-tot)}만큼 곡을 더 고르면 끝까지 음악으로 달릴 수 있어요.</p>`:(ss.length&&!isFinite(len)?`<p class="warn">자율달리기에서는 곡이 모두 끝나면 박자 소리로 이어가요.</p>`:'');
+const warn=ss.length&&isFinite(len)&&tot<len-5&&!(course===0&&i===3)?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. ${clock(len-tot)}만큼 곡을 더 고르면 끝까지 음악으로 달릴 수 있어요.</p>`:(ss.length&&!isFinite(len)?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. 오래 달릴 예정이면 곡을 넉넉히 골라 주세요.</p>`:'');
 const list=open===i?(lib.length?lib.map(s=>`<label class="chk"><input type="checkbox" data-i="${i}" data-s="${s.id}"${ids.includes(s.id)?' checked':''}><span>${esc(s.name)}</span><em>${s.dur?clock(s.dur):''}</em></label>`).join(''):'<p class="note">먼저 위 보관함에 곡을 넣어 주세요.</p>'):(ss.length?`<ol>${ss.map(s=>`<li>${esc(s.name)}</li>`).join('')}</ol>`:'');
 return `<div class="songs"><div class="sum"><span>${sum}</span><button data-open="${i}" aria-expanded="${open===i}">${open===i?'다 골랐어요':'곡 고르기'}</button></div>${list}${warn}</div>`};
-$('phases').innerHTML=PH.map((p,i)=>`<div class="phase"><div class="ph">${p.k}</div><div><b>${p.name}</b><small>${ptime(i)}${course===0&&i>1?'':` · ${p.d}`}</small></div><div class="bpm">${p.bpm} BPM</div>${box(i)}</div>`).join('')}
+const cards=course===0?[[0,{...PH[0],t:'5분 · 가볍게 페달 돌리기'}],[4,{k:'자',name:'자유 달리기',bpm:PH[1].bpm,t:'끝내기를 누를 때까지 자유롭게'}],[3,{...PH[3],t:'끝낼 때 원하면 3분 · 천천히 마무리'}]]:PH.map((p,i)=>[i,{...p,t:`${ptime(i)} · ${p.d}`}]);
+$('phases').innerHTML=cards.map(([i,p])=>`<div class="phase"><div class="ph">${p.k}</div><div><b>${p.name}</b><small>${p.t}</small></div><div class="bpm">${p.bpm} BPM</div>${box(i)}</div>`).join('')}
 $('addSongs').onclick=async()=>{if(window.showOpenFilePicker){try{const hs=await showOpenFilePicker({id:'ride-songs',startIn:'music',multiple:true,types:[{description:'음악 파일',accept:{'audio/*':['.mp3','.m4a','.wav','.aac','.ogg']}}]});addFiles(await Promise.all(hs.map(h=>h.getFile())));return}catch(e){if(e.name==='AbortError')return}}$('songFile').click()};
 $('songFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)};
 $('songList').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b)return;const id=b.dataset.del;lib=lib.filter(s=>s.id!==id);pick=pick.map(p=>p.filter(x=>x!==id));savePick();tx('readwrite',st=>st.delete(id)).catch(()=>{});drawLib()});
@@ -327,7 +330,7 @@ try{const ms=navigator.mediaSession;if(ms){ms.setActionHandler('play',()=>setMut
 player.onended=()=>{if(!R||R.paused||!useSong)return;if(!isFinite(player.duration)||player.currentTime<player.duration-0.5)return;playNext()};
 function beat(i){clearInterval(metro);const ms=6e4/PH[i].bpm;metro=setInterval(()=>{const p=$('pulse');p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');if(!useSong)click()},ms)}
 function click(){if(!ac||muted)return;if(ac.state!=='running'){ac.resume().catch(()=>{});if(ac.state!=='running'){blocked();return}}const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1000;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}
-function music(i){queue=[...pick[i]];qi=0;ci=-1;player.pause();useSong=false;playNext();beat(i)}
+function music(i){queue=[...pick[R&&R.open&&i===1?4:i]];qi=0;ci=-1;player.pause();useSong=false;playNext();beat(i)}
 function stopMusic(){clearInterval(metro);player.pause()}
 function setMute(m){muted=m;const b=$('musicBtn');b.setAttribute('aria-pressed',m);b.setAttribute('aria-label',m?'음악 다시 켜기':'음악 멈추기');$('musicTxt').textContent=m?'다시 켜기':'멈추기';b.querySelector('path').setAttribute('d',m?'M7 5v14l12-7z':'M7 5h4v14H7zM13 5h4v14h-4z');try{navigator.mediaSession.playbackState=m?'paused':'playing'}catch(e){}
 if(m){player.pause()}else if(useSong&&R&&!R.paused){player.play().catch(blocked)}
@@ -339,7 +342,7 @@ $('soundBtn').onclick=()=>{try{ac?.resume()}catch(e){}if(useSong)player.play().t
 const hav=(a,b)=>{const r=Math.PI/180,d1=(b[0]-a[0])*r,d2=(b[1]-a[1])*r;const x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 
 function start(){unlock();setTimeout(startGreeting,0);
-setMute(false);const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};$('camTxt').textContent='사진 찍기';
+setMute(false);$('stopBtn').textContent='끝내기';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};$('camTxt').textContent='사진 찍기';
 $('track').innerHTML=(R.open?PH.slice(0,2):PH).map(()=>'<i><b></b></i>').join('');
 $('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;
 $('mode').textContent=`${cname(course)} · ${demo?'시연 모드':'실제 기록 중'}`;
@@ -349,13 +352,13 @@ timer=setInterval(tick,1000);tick()}
 function toDemo(m){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}R.demo=true;$('mode').textContent=`${cname(R.course)} · 시연 모드`;note(m)}
 function gps(p){if(R.paused)return;const c=[p.coords.latitude,p.coords.longitude];const last=R.pts.at(-1);if(last){const d=hav(last,c);if(d<0.003)return;R.km+=d}R.pts.push(c);R.spd=p.coords.speed!=null?p.coords.speed*3.6:R.spd}
 function tick(){if(R.paused){if(Date.now()-lastPub>15000)pubMe();return}const total=R.seg[3][1];const step=R.demo?(R.open?30:Math.max(10,Math.round(total/120))):1;R.sec+=step;
-let i=R.seg.findIndex(s=>R.sec<s[1]);if(i<0)i=3;
+let i=R.seg.findIndex(s=>R.sec<s[1]);if(i<0)i=3;if(R.coolEnd)i=3;
 if(R.demo){const v=PH[i].v+(Math.random()*4-2);R.spd=v;const d=v*step/3600;R.km+=d;R.dir+=Math.random()*.5-.25;const last=R.pts.at(-1)||[35.15,126.85];R.pts.push([last[0]+Math.cos(R.dir)*d/111,last[1]+Math.sin(R.dir)*d/91])}
 if(i!==R.phase){R.phase=i;const p=PH[i];const free=R.open&&i===1;$('stage').textContent=free?'자유 달리기':`${p.k} · ${p.name}`;$('bpmTxt').innerHTML=`${p.bpm}<br><small style="font-size:13px">BPM</small>`;music(i);if(i===0&&R.greetWait){$('sayTxt').textContent='오늘 날씨를 살펴보는 중이에요…'}else speak((free?'몸이 다 풀렸어요~! 이제 원하는 만큼 자유롭게 달려 봐요. 끝내고 싶을 때 끝내기를 눌러 주세요.':p.cue))}
 else if(R.km>=R.nextKm){speak(`${R.nextKm}킬로미터 돌파! 아주 잘하고 계세요~!`);R.nextKm++}
 document.querySelectorAll('#track b').forEach((b,k)=>{const [a,z]=R.seg[k];b.style.width=`${z===I?(R.sec>a?100:0):Math.max(0,Math.min(1,(R.sec-a)/(z-a)))*100}%`});
 $('spd').textContent=R.spd.toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);
-if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if(!R.open&&R.sec>=total)finish()}
+if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if((!R.open&&R.sec>=total)||(R.coolEnd&&R.sec>=R.coolEnd))finish()}
 function finish(){clearInterval(timer);R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
 speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
 const t=new Date(),date=`${t.getMonth()+1}월 ${t.getDate()}일`;
@@ -390,7 +393,11 @@ $('camFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f||!
 
 $('startBtn').onclick=start;
 $('pauseBtn').onclick=()=>{R.paused=!R.paused;pubMe();$('pauseBtn').textContent=R.paused?'다시 달리기':'잠시 멈춤';if(R.paused){stopMusic();speak('잠깐 쉬어 갈게요.')}else{beat(R.phase);if(useSong&&!muted)player.play().catch(blocked);speak('자, 다시 출발해요~!')}};
-$('stopBtn').onclick=finish;
+$('stopBtn').onclick=()=>{if(R&&R.open&&!R.coolEnd&&!R.done){$('ask').hidden=false;$('coolGo').focus()}else finish()};
+$('coolGo').onclick=()=>{$('ask').hidden=true;if(!R||R.done)return;if(R.paused)$('pauseBtn').click();R.coolEnd=R.sec+180;R.seg[2]=[R.sec,R.coolEnd];
+$('track').insertAdjacentHTML('beforeend','<i><b></b></i>');$('stopBtn').textContent='바로 끝내기';tick()};
+$('coolNo').onclick=()=>{$('ask').hidden=true;finish()};
+$('coolCancel').onclick=()=>{$('ask').hidden=true};
 $('againBtn').onclick=()=>{$('done').hidden=true;$('setup').hidden=false;if(map){map.remove();map=null}};
 $('copyBtn').onclick=()=>{const t=shown?.text||'';navigator.clipboard.writeText(t).then(()=>note('기록을 복사했어요. 메시지에 붙여 넣으면 돼요.')).catch(()=>note(t))};
 /* ---- 날씨 인사 ---- */
