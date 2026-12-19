@@ -83,8 +83,8 @@ h2{font-size:22px;margin:0 0 12px}
 .song span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .song button{min-height:36px;padding:0 12px;font-size:13px;flex:none}
 .pick{display:flex;align-items:center;gap:12px;margin:10px 0 16px}
-.pick h2{margin:0;white-space:nowrap;flex:none}
-.course{display:block;flex:1;width:100%;min-height:52px;margin:0;padding:0 44px 0 16px;border-radius:14px;border:2px solid var(--go);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23c6ff3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/22px;color:var(--ink);font:inherit;font-size:18px;font-weight:800;-webkit-appearance:none;appearance:none}
+.pick h2{margin:0;white-space:nowrap;flex:none;font-size:20px}
+.course{display:block;flex:1;width:100%;min-height:52px;margin:0;padding:0 36px 0 12px;border-radius:14px;border:2px solid var(--go);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23c6ff3d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/20px;color:var(--ink);font:inherit;font-size:16px;font-weight:800;-webkit-appearance:none;appearance:none}
 .course:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .opt{display:flex;gap:10px;align-items:center;margin:16px 0;font-weight:600}
 .opt input{width:22px;height:22px}
@@ -220,7 +220,7 @@ const PH=[
 {k:'결',name:'숨 고르기',bpm:65,v:14,d:'천천히 마무리',cue:'정말 잘했어요~! 이제 천천히 숨을 고르며 마무리해요.'}];
 const COURSES=[{id:20,label:'20분'},{id:30,label:'30분'},{id:40,label:'40분'},{id:50,label:'50분'},{id:60,label:'60분'},{id:0,label:'자율달리기',open:true}];
 let course=20;try{const v=localStorage.getItem('ride-coach-course');if(v!==null&&COURSES.some(c=>c.id===+v))course=+v}catch(e){}
-const SPLIT={20:[5,5,5,5],30:[5,10,10,5],40:[6,14,14,6],50:[7,18,18,7],60:[10,20,20,10]};
+const SPLIT={20:[5,5,5,5],30:[5,10,10,5],40:[5,15,15,5],50:[5,20,20,5],60:[5,25,25,5]};
 const I=Infinity;
 const plan=id=>{if(id===0)return [[0,300],[300,I],[I,I],[I,I]];let prev=0;return SPLIT[id].map(m=>{const s=[prev,prev+m*60];prev+=m*60;return s})};
 const cname=id=>(COURSES.find(c=>c.id===id)||{label:'코스'}).label;
@@ -233,7 +233,8 @@ const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const note=m=>{const n=$('toast');n.textContent=m;n.hidden=false;clearTimeout(note.t);note.t=setTimeout(()=>n.hidden=true,4500)};
 
 let tts=null;window.claude?.use?.('tts').then(t=>{tts=t}).catch(()=>{});
-const speak=t=>{$('sayTxt').textContent=t;if(tts){tts.speak(t,{language:'ko'}).catch(()=>web(t))}else web(t)};
+const spoken=t=>String(t).replace(/°C/g,'도').replace(/[~～〜]+(?=\s+[^\s!?.,])/g,',').replace(/[~～〜]+/g,'').replace(/[·•♪♫…]+/g,', ').replace(/[\/()\[\]{}<>*_#|^"'`]+/g,' ').replace(/\s*,\s*(,\s*)+/g,', ').replace(/\s+([!?.,])/g,'$1').replace(/\s{2,}/g,' ').trim();
+const speak=t=>{$('sayTxt').textContent=t;const s=spoken(t);if(tts){tts.speak(s,{language:'ko'}).catch(()=>web(s))}else web(s)};
 const TONES={calm:{label:'차분하게',rate:1,pitch:1},bright:{label:'경쾌하게',rate:1.06,pitch:1.15},happy:{label:'더 밝게',rate:1.1,pitch:1.3}};
 let vpick='',tone='bright';try{vpick=localStorage.getItem('ride-coach-voice')||'';tone=localStorage.getItem('ride-coach-tone')||'bright'}catch(e){}
 if(!TONES[tone])tone='bright';
@@ -275,7 +276,7 @@ $('phases').addEventListener('change',e=>{const c=e.target;if(!c.dataset.s)retur
 $('phases').addEventListener('click',e=>{const b=e.target.closest('button[data-open]');if(!b)return;const i=+b.dataset.open;open=open===i?-1:i;drawLib()});
 let uname='';try{uname=localStorage.getItem('ride-coach-name')||''}catch(e){}
 const greet=()=>uname?`${uname}님, 오늘도 라이딩~!`:'오늘도 라이딩~!';
-function drawHello(edit){const el=$('hello');if(!uname||edit){el.innerHTML=`<b>반가워요!</b><p>이름을 알려 주시면 출발할 때 다정하게 불러 드릴게요.</p><div class="row2"><input id="nameIn" maxlength="12" placeholder="예: 종성" aria-label="부를 이름" value="${esc(uname)}"><button class="go" id="nameOk">저장</button></div>`;return}
+function drawHello(edit){const el=$('hello');if(!uname||edit){el.innerHTML=`<b>반가워요!</b><p>이름을 알려 주시면 출발할 때 다정하게 불러 드릴게요.</p><div class="row2"><input id="nameIn" maxlength="12" placeholder="예: 진심 라이더" aria-label="부를 이름" value="${esc(uname)}"><button class="go" id="nameOk">저장</button></div>`;return}
 el.innerHTML=`<b>${esc(uname)}님, 오늘도 라이딩~!</b><p>코스를 고르고 힘차게 출발해 볼까요?</p><button class="lnk" id="nameEdit">이름 바꾸기</button>`}
 $('hello').addEventListener('click',e=>{if(e.target.id==='nameEdit')drawHello(true);if(e.target.id==='nameOk'){const v=$('nameIn').value.trim();if(!v){$('nameIn').focus();return}uname=v;try{localStorage.setItem('ride-coach-name',uname)}catch(e){}drawHello()}});
 $('hello').addEventListener('keydown',e=>{if(e.target.id==='nameIn'&&e.key==='Enter')$('nameOk').click()});
@@ -285,7 +286,7 @@ $('toneSel').onchange=e=>{tone=e.target.value;try{localStorage.setItem('ride-coa
 $('voiceTry').onclick=()=>speak(greet()+' 힘차게 출발해 볼까요? 1킬로미터 돌파! 아주 잘하고 계세요~!');
 drawVoice();setTimeout(drawVoice,800);
 window.claude?.use?.('tts').then(t=>{if(t)drawVoice()}).catch(()=>{});
-function drawCourse(){$('course').innerHTML=COURSES.map(c=>`<option value="${c.id}"${c.id===course?' selected':''}>${c.id===0?c.label:c.label+' 코스'}</option>`).join('')}
+function drawCourse(){$('course').innerHTML=COURSES.map(c=>`<option value="${c.id}"${c.id===course?' selected':''}>${c.id===0?`${c.label} (5분 후 자유)`:`${c.label} (${SPLIT[c.id].join('·')}분)`}</option>`).join('')}
 $('course').addEventListener('change',e=>{course=+e.target.value;try{localStorage.setItem('ride-coach-course',course)}catch(e){}drawLib()});
 drawCourse();drawLib();kept().then(a=>{if(a){lib=a;pick=pick.map(p=>p.filter(id=>a.some(s=>s.id===id)));lib.forEach(measure);drawLib()}});
 
