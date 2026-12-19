@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자전거 라이딩 코치 시제품</title>
+<meta name="claude:search" content="음악 박자에 맞춰 페달을 이끌어 주는 자전거 라이딩 코치 앱 시제품입니다. 기승전결 네 구간마다 박자와 목소리 안내가 바뀌고, 속도와 거리, 시간, 경로를 기록해 끝나면 기록 카드로 보여 줍니다. 직접 만든 곡을 구간별로 넣을 수 있고, 위치를 쓸 수 없는 곳에서는 시연 모드로 달립니다. 런데이 같은 운동 코칭 앱, 사이클 컴퓨터와 비슷합니다.">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0d0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="라이딩 코치">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800;900&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0d0f;--card:#15191d;--ink:#f2f5f0;--soft:#8d979d;--go:#c6ff3d;--hot:#ff5a1f;--line:#262d32;--num:"Barlow Condensed","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 18px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.go{background:var(--go);border-color:var(--go);color:#0b0d0f;font-weight:800}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--bg);color:var(--ink);padding:24px 0 20px;border-bottom:3px solid var(--go)}
+header h1{font-size:44px;line-height:1.05;margin:0 0 6px;font-weight:900;font-style:italic;letter-spacing:-.02em;color:var(--go)}
+header p{margin:0;color:var(--soft)}
+</style>
+<header><div class="wrap"><h1>라이딩 코치</h1><p>음악 박자에 맞춰 페달을 돌리고, 목소리가 옆에서 이끌어 줘요</p></div></header>
+
+<style>
+section{padding:20px 0 40px}
+h2{font-size:22px;margin:0 0 12px}
+.phase{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ph{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--go);color:#0b0d0f;transform:skewX(-8deg)}
+.phase small{display:block;color:var(--soft);font-size:13px}
+.bpm{font:italic 800 24px/1 var(--num);color:var(--go);white-space:nowrap}
+.sel{grid-column:2/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--soft)}
+.sel select{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
+.lib{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:16px 0}
+.lib h3{margin:0 0 4px;font-size:17px}
+.song{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.song span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song button{min-height:36px;padding:0 12px;font-size:13px;flex:none}
+.opt{display:flex;gap:10px;align-items:center;margin:16px 0;font-weight:600}
+.opt input{width:22px;height:22px}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.big{width:100%;font-size:20px;min-height:60px;margin-top:8px}
+</style>
+<section id="setup" class="wrap">
+  <h2>오늘의 코스 · 20분 기승전결</h2>
+  <div class="lib">
+    <h3>내 곡 보관함</h3>
+    <p class="note" style="margin:0 0 10px">곡은 한 번만 넣으면 계속 남아 있어요. 여러 곡을 한 번에 골라도 돼요.</p>
+    <button class="go" id="addSongs" style="width:100%">곡 추가하기</button>
+    <input type="file" id="songFile" accept="audio/*" multiple hidden>
+    <div id="songList"></div>
+  </div>
+  <div id="phases"></div>
+  <label class="opt"><input type="checkbox" id="demo" checked> 시연 모드 (10배 빠르게, 가상 경로로 달리기)</label>
+  <button class="go big" id="startBtn">출발하기</button>
+  <p class="note">보관함에 넣은 곡을 구간마다 골라 두면 그 곡이 나오고, 고르지 않으면 박자에 맞춘 메트로놈 소리가 나와요. 고른 곡도 기억해 둬요. 시연 모드를 끄면 휴대폰 위치(GPS)로 실제 기록을 시도해요.</p>
+  <div id="history"></div>
+</section>
+
+<style>
+.now{background:var(--card);border-radius:24px;padding:20px;border:1px solid var(--line);text-align:center}
+.now .k{font-size:15px;color:var(--soft)}
+.now .stage{font-size:40px;font-weight:900;font-style:italic;line-height:1.05;margin:4px 0;color:var(--go)}
+.pulse{width:130px;height:130px;border-radius:50%;margin:16px auto;background:var(--hot);display:grid;place-items:center;color:#fff;font:italic 800 40px/1 var(--num);box-shadow:0 0 0 8px rgba(255,90,31,.18)}
+.pulse.beat{animation:beat .25s ease-out}
+@keyframes beat{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.stats b{display:block;font:italic 800 40px/1.05 var(--num);color:var(--ink)}
+.stats div:first-child b{color:var(--go)}
+.stats span{font-size:13px;color:var(--soft)}
+.track{display:flex;gap:4px;margin:12px 0}
+.track i{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden;position:relative}
+.track i b{position:absolute;inset:0;width:0;background:var(--go)}
+.say{min-height:3em;font-weight:600;text-align:center;margin:8px 0 0}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+<section id="ride" class="wrap" hidden>
+  <div class="now">
+    <div class="k" id="mode"></div>
+    <div class="stage" id="stage"></div>
+    <div class="pulse" id="pulse"><span id="bpmTxt"></span></div>
+    <div class="track" id="track"></div>
+    <p class="say" id="sayTxt"></p>
+    <button class="go" id="soundBtn" hidden style="width:100%;margin-top:8px">음악이 안 들리면 눌러 주세요</button>
+  </div>
+  <div class="stats">
+    <div><b id="spd">0.0</b><span>속도 km/h</span></div>
+    <div><b id="dst">0.00</b><span>거리 km</span></div>
+    <div><b id="tm">0:00</b><span>시간</span></div>
+  </div>
+  <div class="ctl"><button id="pauseBtn">잠시 멈춤</button><button class="go" id="stopBtn">끝내기</button></div>
+</section>
+
+<style>
+.rc{background:var(--card);color:var(--ink);border-radius:24px;padding:20px;overflow:hidden;border:2px solid var(--go)}
+.rc h3{margin:0;font-size:15px;font-weight:600;color:var(--soft)}
+.rc .d{font:italic 800 72px/1 var(--num);color:var(--go)}
+.rc svg{width:100%;height:auto;display:block;margin:12px 0;background:#0b0d0f;border-radius:16px}
+.rc .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.rc .row b{display:block;font:italic 800 28px/1.1 var(--num)}
+.rc .row span{font-size:13px;color:var(--soft)}
+.hist{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+</style>
+<section id="done" class="wrap" hidden>
+  <h2>오늘의 기록 카드</h2>
+  <div class="rc" id="card"></div>
+  <p class="note">정식 앱에서는 이 카드를 이미지로 저장해 카카오톡이나 인스타그램에 바로 올릴 수 있게 만들 거예요.</p>
+  <div class="ctl" style="margin-top:12px"><button id="copyBtn">기록 글로 복사</button><button class="go" id="againBtn">처음으로</button></div>
+</section>
+<div id="toast" hidden role="status" style="position:fixed;left:16px;right:16px;bottom:20px;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:10;text-align:center"></div>
+
+<script>
+{
+const PH=[
+{k:'기',name:'몸 풀기',bpm:70,v:16,cue:'출발해요. 천천히 몸을 풀어요. 페달은 박자에 맞춰 편하게 돌려요.'},
+{k:'승',name:'속도 올리기',bpm:80,v:20,cue:'좋아요. 이제 속도를 조금 올려 볼까요? 박자가 빨라졌어요.'},
+{k:'전',name:'힘껏 밟기',bpm:90,v:24,cue:'이제 힘껏 밟을 시간이에요. 할 수 있어요. 박자를 따라가요.'},
+{k:'결',name:'숨 고르기',bpm:65,v:14,cue:'정말 잘했어요. 천천히 숨을 고르며 마무리해요.'}];
+const SEG=300;
+const $=i=>document.getElementById(i);
+const KEY='ride-coach-v1';
+let hist=[];try{hist=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const note=m=>{const n=$('toast');n.textContent=m;n.hidden=false;clearTimeout(note.t);note.t=setTimeout(()=>n.hidden=true,4500)};
+
+let tts=null;window.claude?.use?.('tts').then(t=>{tts=t}).catch(()=>{});
+const speak=t=>{$('sayTxt').textContent=t;if(tts){tts.speak(t,{language:'ko'}).catch(()=>web(t))}else web(t)};
+const web=t=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lib=[];let pick=[null,null,null,null];
+try{pick=JSON.parse(localStorage.getItem(KEY+'-pick'))||pick}catch(e){}
+const savePick=()=>{try{localStorage.setItem(KEY+'-pick',JSON.stringify(pick))}catch(e){}};
+const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('ride-coach',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(mode,fn)=>idb().then(d=>new Promise((res,rej)=>{const t=d.transaction('songs',mode);const out=fn(t.objectStore('songs'));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)}));
+const kept=()=>tx('readonly',s=>s.getAll()).then(a=>a||[]).catch(()=>null);
+async function addFiles(files){let saved=true;for(const f of files){const s={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,''),blob:f};try{await tx('readwrite',st=>st.put(s))}catch(e){saved=false}lib.push(s)}
+drawLib();note(saved?`${files.length}곡을 보관함에 넣었어요.`:`${files.length}곡을 넣었어요. 이 화면에서는 저장이 안 돼서 새로 열면 다시 넣어야 해요.`)}
+function drawLib(){$('songList').innerHTML=lib.map(s=>`<div class="song"><span>♪ ${esc(s.name)}</span><button data-del="${s.id}" aria-label="${esc(s.name)} 빼기">빼기</button></div>`).join('');
+const opts=i=>`<option value="">메트로놈 (박자 소리)</option>`+lib.map(s=>`<option value="${s.id}"${pick[i]===s.id?' selected':''}>${esc(s.name)}</option>`).join('');
+$('phases').innerHTML=PH.map((p,i)=>`<div class="phase"><div class="ph">${p.k}</div><div><b>${p.name}</b><small>5분 · ${p.cue.split('.')[0]}</small></div><div class="bpm">${p.bpm} BPM</div><label class="sel">곡 <select data-i="${i}" aria-label="${p.k} 구간 곡">${opts(i)}</select></label></div>`).join('')}
+$('addSongs').onclick=async()=>{if(window.showOpenFilePicker){try{const hs=await showOpenFilePicker({id:'ride-songs',startIn:'music',multiple:true,types:[{description:'음악 파일',accept:{'audio/*':['.mp3','.m4a','.wav','.aac','.ogg']}}]});addFiles(await Promise.all(hs.map(h=>h.getFile())));return}catch(e){if(e.name==='AbortError')return}}$('songFile').click()};
+$('songFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)};
+$('songList').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b)return;const id=b.dataset.del;lib=lib.filter(s=>s.id!==id);pick=pick.map(p=>p===id?null:p);savePick();tx('readwrite',st=>st.delete(id)).catch(()=>{});drawLib()});
+$('phases').addEventListener('change',e=>{const i=+e.target.dataset.i;pick[i]=e.target.value||null;savePick()});
+drawLib();kept().then(a=>{if(a){lib=a;pick=pick.map(p=>a.some(s=>s.id===p)?p:null);drawLib()}});
+
+function drawHist(){$('history').innerHTML=hist.length?`<h2 style="margin-top:28px">지난 기록</h2>`+hist.slice(0,5).map(h=>`<div class="hist"><span>${h.date}</span><span>${h.km.toFixed(2)}km · ${fmt(h.sec)}</span></div>`).join(''):''}
+drawHist();
+
+let ac=null,metro=null,R=null,timer=null,watch=null,lock=null,useSong=false;
+const player=new Audio();player.loop=true;player.preload='auto';player.setAttribute('playsinline','');
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const blocked=()=>{$('soundBtn').hidden=false};
+const songUrl=i=>{const s=lib.find(x=>x.id===pick[i]);if(!s)return null;s.url=s.url||URL.createObjectURL(s.blob);return s.url};
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+const u=songUrl(0);player.src=u||SILENT;player.play().catch(()=>{if(u)blocked()})}
+function click(){if(!ac)return;if(ac.state!=='running'){ac.resume().catch(()=>{});if(ac.state!=='running'){blocked();return}}const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1000;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}
+function music(i){clearInterval(metro);const u=songUrl(i);useSong=!!u;
+if(u){if(player.src!==u)player.src=u;player.play().catch(blocked)}else player.pause();
+const ms=6e4/PH[i].bpm;metro=setInterval(()=>{const p=$('pulse');p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');if(!useSong)click()},ms)}
+function stopMusic(){clearInterval(metro);player.pause()}
+$('soundBtn').onclick=()=>{try{ac?.resume()}catch(e){}if(useSong)player.play().then(()=>$('soundBtn').hidden=true).catch(()=>note('소리를 켤 수 없어요. 휴대폰 볼륨과 무음 모드를 확인해 주세요.'));else $('soundBtn').hidden=true};
+
+const hav=(a,b)=>{const r=Math.PI/180,d1=(b[0]-a[0])*r,d2=(b[1]-a[1])*r;const x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+
+function start(){unlock();
+const demo=$('demo').checked;R={demo,sec:0,km:0,spd:0,pts:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};
+$('track').innerHTML=PH.map(()=>'<i><b></b></i>').join('');
+$('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;
+$('mode').textContent=demo?'시연 모드 · 10배 빠르게':'실제 기록 중';
+try{navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}catch(e){}
+if(!demo){if(!navigator.geolocation){toDemo('이 화면에서는 위치를 쓸 수 없어 시연 모드로 달려요.')}else{watch=navigator.geolocation.watchPosition(gps,()=>toDemo('위치를 받을 수 없어 시연 모드로 바꿨어요. 실제 기록은 앱을 따로 올린 뒤에 돼요.'),{enableHighAccuracy:true,maximumAge:0})}}
+timer=setInterval(tick,1000);tick()}
+function toDemo(m){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}R.demo=true;$('mode').textContent='시연 모드 · 10배 빠르게';note(m)}
+function gps(p){if(R.paused)return;const c=[p.coords.latitude,p.coords.longitude];const last=R.pts.at(-1);if(last){const d=hav(last,c);if(d<0.003)return;R.km+=d}R.pts.push(c);R.spd=p.coords.speed!=null?p.coords.speed*3.6:R.spd}
+function tick(){if(R.paused)return;const step=R.demo?10:1;R.sec+=step;
+const i=Math.min(3,Math.floor(R.sec/SEG));
+if(R.demo){const v=PH[i].v+(Math.random()*4-2);R.spd=v;const d=v*step/3600;R.km+=d;R.dir+=Math.random()*.5-.25;const last=R.pts.at(-1)||[35.15,126.85];R.pts.push([last[0]+Math.cos(R.dir)*d/111,last[1]+Math.sin(R.dir)*d/91])}
+if(i!==R.phase){R.phase=i;const p=PH[i];$('stage').textContent=`${p.k} · ${p.name}`;$('bpmTxt').innerHTML=`${p.bpm}<br><small style="font-size:13px">BPM</small>`;music(i);speak(p.cue)}
+else if(R.km>=R.nextKm){speak(`${R.nextKm}킬로미터 왔어요. 잘하고 계세요.`);R.nextKm++}
+document.querySelectorAll('#track b').forEach((b,k)=>b.style.width=`${Math.max(0,Math.min(1,(R.sec-k*SEG)/SEG))*100}%`);
+$('spd').textContent=R.spd.toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);
+if(R.sec>=SEG*4)finish()}
+function finish(){clearInterval(timer);stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
+speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요. 수고하셨어요.`);
+const t=new Date(),date=`${t.getMonth()+1}월 ${t.getDate()}일`;hist.unshift({date,km:R.km,sec:R.sec});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}
+const pts=R.pts.length>1?R.pts:[[0,0],[0,0]];const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);const [a,b,c,d]=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)];const s=Math.max(b-a,d-c)||1;
+const line=pts.map(p=>`${(20+(p[1]-c)/s*280).toFixed(1)},${(180-(p[0]-a)/s*160).toFixed(1)}`).join(' ');
+const avg=R.sec?R.km/(R.sec/3600):0;
+$('card').innerHTML=`<h3>${date} 라이딩 · 기승전결 20분</h3><div class="d">${R.km.toFixed(2)}<small style="font-size:20px"> km</small></div><svg viewBox="0 0 320 200" role="img" aria-label="오늘 달린 경로"><polyline points="${line}" fill="none" stroke="#c6ff3d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="row"><div><b>${fmt(R.sec)}</b><span>시간</span></div><div><b>${avg.toFixed(1)}</b><span>평균 km/h</span></div><div><b>4/4</b><span>구간 완주</span></div></div>`;
+R.text=`${date} 라이딩 기록: ${R.km.toFixed(2)}km, ${fmt(R.sec)}, 평균 ${avg.toFixed(1)}km/h. 기승전결 20분 코스 완주!`;
+$('ride').hidden=true;$('done').hidden=false;drawHist()}
+
+$('startBtn').onclick=start;
+$('pauseBtn').onclick=()=>{R.paused=!R.paused;$('pauseBtn').textContent=R.paused?'다시 달리기':'잠시 멈춤';if(R.paused){stopMusic();speak('잠시 쉬어요.')}else{music(R.phase);speak('다시 출발해요.')}};
+$('stopBtn').onclick=finish;
+$('againBtn').onclick=()=>{$('done').hidden=true;$('setup').hidden=false};
+$('copyBtn').onclick=()=>{navigator.clipboard.writeText(R.text).then(()=>note('기록을 복사했어요. 메시지에 붙여 넣으면 돼요.')).catch(()=>note(R.text))};
+}
+</script>
+</body>
+</html>
