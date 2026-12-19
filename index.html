@@ -329,6 +329,9 @@ function setMeta(s){if(!('mediaSession' in navigator))return;try{navigator.media
 try{const ms=navigator.mediaSession;if(ms){ms.setActionHandler('play',()=>setMute(false));ms.setActionHandler('pause',()=>setMute(true));ms.setActionHandler('nexttrack',()=>nextSong());ms.setActionHandler('previoustrack',()=>prevSong())}}catch(e){}
 player.onended=()=>{if(!R||R.paused||!useSong)return;if(!isFinite(player.duration)||player.currentTime<player.duration-0.5)return;playNext()};
 function beat(i){clearInterval(metro);const ms=6e4/PH[i].bpm;metro=setInterval(()=>{const p=$('pulse');p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');if(!useSong)click()},ms)}
+function bell(){if(!ac)return 0;try{if(ac.state!=='running')ac.resume();const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2800;lp.Q.value=.4;const out=ac.createGain();out.gain.value=.6;lp.connect(out);out.connect(ac.destination);const t0=ac.currentTime+.05;
+const ring=start=>{for(let k=0;k<7;k++){const t=start+k*.07,lv=k===0?.9:.5+.2*Math.random();[[1760,1],[2640,.35],[3960,.08]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*(1+(Math.random()-.5)*.003);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*lv*.3,t+.012);g.gain.exponentialRampToValueAtTime(.0006,t+(k===6?1.1:.45));o.connect(g).connect(lp);o.start(t);o.stop(t+1.2)})}};
+ring(t0);ring(t0+.8);return 1900}catch(e){return 0}}
 function click(){if(!ac||muted)return;if(ac.state!=='running'){ac.resume().catch(()=>{});if(ac.state!=='running'){blocked();return}}const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1000;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}
 function music(i){queue=[...pick[R&&R.open&&i===1?4:i]];qi=0;ci=-1;player.pause();useSong=false;playNext();beat(i)}
 function stopMusic(){clearInterval(metro);player.pause()}
@@ -341,7 +344,7 @@ $('soundBtn').onclick=()=>{try{ac?.resume()}catch(e){}if(useSong)player.play().t
 
 const hav=(a,b)=>{const r=Math.PI/180,d1=(b[0]-a[0])*r,d2=(b[1]-a[1])*r;const x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 
-function start(){unlock();setTimeout(startGreeting,0);
+function start(){unlock();const bellMs=bell();greetAt=Date.now()+bellMs;setTimeout(startGreeting,0);
 setMute(false);$('stopBtn').textContent='끝내기';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};$('camTxt').textContent='사진 찍기';
 $('track').innerHTML=(R.open?PH.slice(0,2):PH).map(()=>'<i><b></b></i>').join('');
 $('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;
@@ -401,6 +404,7 @@ $('coolCancel').onclick=()=>{$('ask').hidden=true};
 $('againBtn').onclick=()=>{$('done').hidden=true;$('setup').hidden=false;if(map){map.remove();map=null}};
 $('copyBtn').onclick=()=>{const t=shown?.text||'';navigator.clipboard.writeText(t).then(()=>note('기록을 복사했어요. 메시지에 붙여 넣으면 돼요.')).catch(()=>note(t))};
 /* ---- 날씨 인사 ---- */
+let greetAt=0;
 const WX={
 clearDay:['쨍쨍 햇살 가득! {n}오늘도 힘차게 출발해 볼까요?','반짝반짝 맑은 하늘이에요! {n}씽씽 달려 봐요!','쨍쨍! 하늘이 활짝 열렸어요. {n}힘차게 페달을 밟아 볼까요?'],
 clearNight:['반짝반짝 별이 뜬 밤이에요! {n}앞뒤 불빛 꼭 켜고 힘차게 출발해요!','총총 별빛 아래로~ {n}불빛 켜고 신나게 달려 볼까요?'],
@@ -434,6 +438,7 @@ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos[0
 async function startGreeting(){const me=R;if(!me)return;let line,extra='';
 const w=await getWeather(await getPos(me.demo));if(R!==me||me.done)return;
 if(w){const k=wxKind(w);line=pickLine(k);const t=Math.round(+w.temperature_2m);if(isFinite(t))extra=` 지금 기온은 ${t<0?`영하 ${-t}`:t}도예요.`;me.wx={k,name:WXNAME[k],t}}else line=pickLine(slot());
+const wait=greetAt-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));if(R!==me||me.done)return;
 me.greetWait=false;const cue=(me.phase===0||me.phase<0)?' 천천히 몸부터 풀어요. 페달은 박자에 맞춰 가볍게 돌려 주세요.':'';speak(line+extra+cue)}
 
 /* ---- 함께 달리기 (실시간 상태 · 응원) ---- */
