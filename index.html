@@ -475,7 +475,7 @@ if(R.dest){const B=[0,.1,.5,.9,1];document.querySelectorAll('#track b').forEach(
 $('spd').textContent=R.spd.toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);$('tsub').textContent=tsub();
 if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if((!R.open&&R.sec>=total)||(R.coolEnd&&R.sec>=R.coolEnd))finish()}
 function tsub(){return `${R.dest?'출발 후':'전체'} ${fmt(R.all)} · 멈춘 시간 ${fmt(R.all-R.sec)}`}
-function finish(){clearInterval(timer);R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
+function finish(){clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
 if(!R.arrived)speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
 const t=new Date(),date=`${t.getMonth()+1}월 ${t.getDate()}일`;
 const ride={id:Date.now(),wx:R.wx||null,dest:R.dest?{...R.dest,arrived:!!R.arrived}:null,course:R.dest?`목적지까지 · ${R.dest.name}`:cname(R.course),date,km:R.km,sec:R.sec,all:R.all,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))};
