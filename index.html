@@ -88,6 +88,14 @@ h2{font-size:22px;margin:0 0 12px}
 .mate b{display:block;font-size:16px}
 .mate small{display:block;color:var(--soft);font-size:13px}
 .mate button{min-height:44px;padding:0 14px;font-size:14px;border-color:var(--hot);color:var(--hot)}
+.dest .row2{display:flex;gap:8px;margin-top:10px}
+.dest input{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+.res{display:block;width:100%;text-align:left;min-height:48px;padding:8px 12px;margin-top:6px;font-weight:600;font-size:15px}
+.res small{display:block;font-weight:400;font-size:12px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.favs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fav{display:inline-flex;align-items:center;border:1px solid var(--go);border-radius:999px;overflow:hidden}
+.fav button{min-height:40px;border:0;border-radius:0;background:none;padding:0 12px;font-size:14px;color:var(--go)}
+.fav button+button{padding:0 10px;color:var(--soft);border-left:1px solid var(--line)}
 .today{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;margin:14px 0 0;padding:0 2px}
 .today .dt{font-size:15px;color:var(--soft)}
 .today .dt b{display:block;font:italic 800 30px/1.05 var(--num);color:var(--ink)}
@@ -131,6 +139,17 @@ h2{font-size:22px;margin:0 0 12px}
   </div>
   <div class="today" aria-live="off"><div class="dt" id="dt"></div><div class="st" id="todayStat"></div></div>
   <div class="pick"><h2 id="courseLbl">오늘의 코스</h2><select class="course" id="course" aria-labelledby="courseLbl"></select></div>
+  <div class="lib dest" id="destBox" hidden>
+    <h3>목적지</h3>
+    <div class="row2"><input id="destQ" maxlength="60" placeholder="장소 검색 (예: 운천저수지)" aria-label="목적지 장소 검색"><button class="go" id="destGo">검색</button></div>
+    <div id="destRes"></div>
+    <div class="map" id="destMap" style="height:240px" role="application" aria-label="목적지를 고르는 지도"></div>
+    <p class="cstat" id="destInfo">장소를 검색하거나 지도를 눌러 목적지를 정해 주세요.</p>
+    <div class="ctl" style="margin-top:8px"><button id="favAdd">즐겨찾기에 저장</button><button id="myPos">내 위치 보기</button></div>
+    <div class="row2" id="favNameRow" hidden><input id="favName" maxlength="20" placeholder="즐겨찾기 이름 (예: 회사)" aria-label="즐겨찾기 이름"><button class="go" id="favSave">저장</button></div>
+    <div class="favs" id="favList"></div>
+    <p class="note" style="margin:8px 0 0">거리는 목적지까지의 직선거리예요. 실제 길은 이보다 멀 수 있어요. 길 안내는 참고용이고, 도로 상황과 신호를 먼저 지켜 주세요.</p>
+  </div>
   <div class="lib">
     <h3>내 곡 보관함</h3>
     <p class="note" style="margin:0 0 10px">곡은 한 번만 넣으면 계속 남아 있어요. 여러 곡을 한 번에 골라도 돼요.</p>
@@ -182,6 +201,7 @@ h2{font-size:22px;margin:0 0 12px}
   <div class="now">
     <div class="k" id="mode"></div>
     <div class="stage" id="stage"></div>
+    <p class="now2" id="destLine" hidden style="font-size:15px;color:var(--ink)"></p>
     <div class="pulse" id="pulse"><span id="bpmTxt"></span></div>
     <div class="track" id="track"></div>
     <p class="say" id="sayTxt"></p>
@@ -249,13 +269,13 @@ const PH=[
 {k:'승',name:'속도 올리기',bpm:80,v:20,d:'조금씩 속도 올리기',cue:'좋아요~! 이제 속도를 조금 올려 볼까요? 박자가 빨라졌어요!'},
 {k:'전',name:'힘껏 밟기',bpm:90,v:24,d:'힘껏 밟는 구간',cue:'이제 힘껏 밟을 시간이에요! 할 수 있어요, 박자를 따라가 봐요!'},
 {k:'결',name:'숨 고르기',bpm:65,v:14,d:'천천히 마무리',cue:'정말 잘했어요~! 이제 천천히 숨을 고르며 마무리해요.'}];
-const COURSES=[{id:20,label:'20분'},{id:30,label:'30분'},{id:40,label:'40분'},{id:50,label:'50분'},{id:60,label:'60분'},{id:0,label:'자율달리기',open:true}];
+const COURSES=[{id:20,label:'20분'},{id:30,label:'30분'},{id:40,label:'40분'},{id:50,label:'50분'},{id:60,label:'60분'},{id:0,label:'자율달리기',open:true},{id:-1,label:'목적지까지',dest:true}];
 let course=20;try{const v=localStorage.getItem('ride-coach-course');if(v!==null&&COURSES.some(c=>c.id===+v))course=+v}catch(e){}
 const SPLIT={20:[5,5,5,5],30:[5,10,10,5],40:[5,15,15,5],50:[5,20,20,5],60:[5,25,25,5]};
 const I=Infinity;
-const plan=id=>{if(id===0)return [[0,300],[300,I],[I,I],[I,I]];let prev=0;return SPLIT[id].map(m=>{const s=[prev,prev+m*60];prev+=m*60;return s})};
+const plan=id=>{if(id===0)return [[0,300],[300,I],[I,I],[I,I]];if(id===-1)return [[0,I],[I,I],[I,I],[I,I]];let prev=0;return SPLIT[id].map(m=>{const s=[prev,prev+m*60];prev+=m*60;return s})};
 const cname=id=>(COURSES.find(c=>c.id===id)||{label:'코스'}).label;
-const ptime=i=>{if(course===0)return ['5분','끝낼 때까지 자유롭게','자율달리기에서는 없어요','자율달리기에서는 없어요'][i];const s=plan(course)[i];return mins(s[1]-s[0])};
+const ptime=i=>{if(course===-1)return ['처음 10% 거리','절반 지점까지','90% 지점까지','마지막 10% 거리'][i];if(course===0)return ['5분','끝낼 때까지 자유롭게','자율달리기에서는 없어요','자율달리기에서는 없어요'][i];const s=plan(course)[i];return mins(s[1]-s[0])};
 const mins=s=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:''}`:`${m}분`};
 const $=i=>document.getElementById(i);
 const KEY='ride-coach-v1';
@@ -300,7 +320,7 @@ async function addFiles(files){let saved=true;for(const f of files){const s={id:
 lib.forEach(measure);drawLib();note(saved?`${files.length}곡을 보관함에 넣었어요.`:`${files.length}곡을 넣었어요. 이 화면에서는 저장이 안 돼서 새로 열면 다시 넣어야 해요.`)}
 function drawLib(){$('songList').innerHTML=lib.map(s=>editing===s.id?`<div class="song ed"><label style="flex:1;min-width:0"><span class="sn">♪ ${esc(s.name)}</span><input id="descIn" maxlength="80" value="${esc(s.desc||'')}" placeholder="예: 직접 만든 곡이에요. 경쾌한 기타 리듬이 매력이에요." aria-label="${esc(s.name)} 곡 설명"></label><button class="go" data-save="${s.id}">저장</button></div>`:
 `<div class="song"><span class="sn">♪ ${esc(s.name)}${s.desc?`<small>${esc(s.desc)}</small>`:''}</span><span style="display:flex;gap:6px;flex:none"><button data-desc="${s.id}" aria-label="${esc(s.name)} 곡 설명 쓰기">설명</button><button data-del="${s.id}" aria-label="${esc(s.name)} 빼기">빼기</button></span></div>`).join('');
-const plen=i=>{if(course===0)return i===0?300:i===4?Infinity:i===3?180:0;const s=plan(course)[i];return s[1]-s[0]};
+const plen=i=>{if(course===-1)return Infinity;if(course===0)return i===0?300:i===4?Infinity:i===3?180:0;const s=plan(course)[i];return s[1]-s[0]};
 const box=i=>{const ids=pick[i].filter(id=>lib.some(s=>s.id===id));const ss=ids.map(id=>lib.find(s=>s.id===id));const tot=ss.reduce((a,s)=>a+(s.dur||0),0);const len=plen(i);if(len===0)return '';
 const sum=ss.length?`곡 ${ss.length}개 · ${clock(tot)}${isFinite(len)?` / 구간 ${mins(len)}`:''}`:'곡 없음 · 박자 소리로 달려요';
 const warn=ss.length&&isFinite(len)&&tot<len-5&&!(course===0&&i===3)?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. ${clock(len-tot)}만큼 곡을 더 고르면 끝까지 음악으로 달릴 수 있어요.</p>`:(ss.length&&!isFinite(len)?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. 오래 달릴 예정이면 곡을 넉넉히 골라 주세요.</p>`:'');
@@ -329,8 +349,8 @@ $('introChk').checked=introOn;$('introChk').onchange=e=>{introOn=e.target.checke
 $('voiceTry').onclick=()=>speak(greet()+' 힘차게 출발해 볼까요? 1킬로미터 돌파! 아주 잘하고 계세요~!');
 drawVoice();setTimeout(drawVoice,800);
 window.claude?.use?.('tts').then(t=>{if(t)drawVoice()}).catch(()=>{});
-function drawCourse(){$('course').innerHTML=COURSES.map(c=>`<option value="${c.id}"${c.id===course?' selected':''}>${c.id===0?`${c.label} (5분 후 자유)`:`${c.label} (${SPLIT[c.id].join('·')}분)`}</option>`).join('')}
-$('course').addEventListener('change',e=>{course=+e.target.value;try{localStorage.setItem('ride-coach-course',course)}catch(e){}drawLib()});
+function drawCourse(){$('course').innerHTML=COURSES.map(c=>`<option value="${c.id}"${c.id===course?' selected':''}>${c.dest?`${c.label} (지도에서 고르기)`:c.id===0?`${c.label} (5분 후 자유)`:`${c.label} (${SPLIT[c.id].join('·')}분)`}</option>`).join('')}
+$('course').addEventListener('change',e=>{course=+e.target.value;try{localStorage.setItem('ride-coach-course',course)}catch(e){}drawLib();showDestBox()});
 drawCourse();drawLib();kept().then(a=>{if(a){lib=a;pick=pick.map(p=>p.filter(id=>a.some(s=>s.id===id)));lib.forEach(measure);drawLib()}});
 
 let rides=[];
@@ -390,9 +410,9 @@ $('soundBtn').onclick=()=>{try{ac?.resume()}catch(e){}if(useSong)player.play().t
 
 const hav=(a,b)=>{const r=Math.PI/180,d1=(b[0]-a[0])*r,d2=(b[1]-a[1])*r;const x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 
-function start(){unlock();const bellMs=bell();greetAt=Date.now()+bellMs;setTimeout(startGreeting,0);
-setMute(false);$('stopBtn').textContent='끝내기';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};$('camTxt').textContent='사진 찍기';
-$('track').innerHTML=(R.open?PH.slice(0,2):PH).map(()=>'<i><b></b></i>').join('');
+function start(){if(course===-1&&!dest){note('목적지를 먼저 정해 주세요.');$('destQ').focus();return}unlock();const bellMs=bell();greetAt=Date.now()+bellMs;setTimeout(startGreeting,0);
+setMute(false);$('stopBtn').textContent='끝내기';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};if(course===-1)destInit(demo);$('camTxt').textContent='사진 찍기';
+$('destLine').hidden=!R.dest;$('track').innerHTML=(R.open?PH.slice(0,2):PH).map(()=>'<i><b></b></i>').join('');
 $('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;
 $('mode').textContent=`${cname(course)} · ${demo?'시연 모드':'실제 기록 중'}`;
 try{navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}catch(e){}
@@ -400,18 +420,20 @@ if(!demo){if(!navigator.geolocation){toDemo('이 화면에서는 위치를 쓸 �
 timer=setInterval(tick,1000);tick()}
 function toDemo(m){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}R.demo=true;$('mode').textContent=`${cname(R.course)} · 시연 모드`;note(m)}
 function gps(p){if(R.paused)return;const c=[p.coords.latitude,p.coords.longitude];const last=R.pts.at(-1);if(last){const d=hav(last,c);if(d<0.003)return;R.km+=d}R.pts.push(c);R.spd=p.coords.speed!=null?p.coords.speed*3.6:R.spd}
-function tick(){if(R.paused){if(Date.now()-lastPub>15000)pubMe();return}const total=R.seg[3][1];const step=R.demo?(R.open?30:Math.max(10,Math.round(total/120))):1;R.sec+=step;
+function tick(){if(R.paused){if(Date.now()-lastPub>15000)pubMe();return}const total=R.seg[3][1];const step=R.demo?(R.dest?15:R.open?30:Math.max(10,Math.round(total/120))):1;R.sec+=step;
 let i=R.seg.findIndex(s=>R.sec<s[1]);if(i<0)i=3;if(R.coolEnd)i=3;
-if(R.demo){const v=PH[i].v+(Math.random()*4-2);R.spd=v;const d=v*step/3600;R.km+=d;R.dir+=Math.random()*.5-.25;const last=R.pts.at(-1)||[35.15,126.85];R.pts.push([last[0]+Math.cos(R.dir)*d/111,last[1]+Math.sin(R.dir)*d/91])}
+if(R.demo){const v=PH[R.dest?Math.max(0,R.phase):i].v+(Math.random()*4-2);R.spd=v;const d=v*step/3600;R.km+=d;if(R.dest){const l0=R.pts.at(-1);R.dir=Math.atan2((R.dest.lng-l0[1])*91,(R.dest.lat-l0[0])*111)+(Math.random()-.5)*.5}else R.dir+=Math.random()*.5-.25;const last=R.pts.at(-1)||[35.15,126.85];R.pts.push([last[0]+Math.cos(R.dir)*d/111,last[1]+Math.sin(R.dir)*d/91])}
+if(R.dest)i=destPhase(i);
 if(i!==R.phase){R.phase=i;const p=PH[i];const free=R.open&&i===1;$('stage').textContent=free?'자유 달리기':`${p.k} · ${p.name}`;$('bpmTxt').innerHTML=`${p.bpm}<br><small style="font-size:13px">BPM</small>`;music(i);if(i===0&&R.greetWait){$('sayTxt').textContent='오늘 날씨를 살펴보는 중이에요…'}else{speak((free?'몸이 다 풀렸어요~! 이제 원하는 만큼 자유롭게 달려 봐요. 끝내고 싶을 때 끝내기를 눌러 주세요.':p.cue)+(introText?' '+introText:''));introText=''}}
+else if(R.dest){if(destTalk())return}
 else if(R.km>=R.nextKm){speak(`${R.nextKm}킬로미터 돌파! 아주 잘하고 계세요~!`);R.nextKm++}
-document.querySelectorAll('#track b').forEach((b,k)=>{const [a,z]=R.seg[k];b.style.width=`${z===I?(R.sec>a?100:0):Math.max(0,Math.min(1,(R.sec-a)/(z-a)))*100}%`});
+if(R.dest){const B=[0,.1,.5,.9,1];document.querySelectorAll('#track b').forEach((b,k)=>{b.style.width=`${Math.max(0,Math.min(1,(R.maxP-B[k])/(B[k+1]-B[k])))*100}%`})}else document.querySelectorAll('#track b').forEach((b,k)=>{const [a,z]=R.seg[k];b.style.width=`${z===I?(R.sec>a?100:0):Math.max(0,Math.min(1,(R.sec-a)/(z-a)))*100}%`});
 $('spd').textContent=R.spd.toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);
 if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if((!R.open&&R.sec>=total)||(R.coolEnd&&R.sec>=R.coolEnd))finish()}
 function finish(){clearInterval(timer);R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
-speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
+if(!R.arrived)speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
 const t=new Date(),date=`${t.getMonth()+1}월 ${t.getDate()}일`;
-const ride={id:Date.now(),wx:R.wx||null,course:cname(R.course),date,km:R.km,sec:R.sec,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))};
+const ride={id:Date.now(),wx:R.wx||null,dest:R.dest?{...R.dest,arrived:!!R.arrived}:null,course:R.dest?`목적지까지 · ${R.dest.name}`:cname(R.course),date,km:R.km,sec:R.sec,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))};
 hist.unshift({date,km:R.km,sec:R.sec});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}
 rides.unshift(ride);tx('readwrite',s=>s.put(ride),'rides').catch(()=>note('이 화면에서는 기록이 저장되지 않아요. 깃허브 주소에서는 저장돼요.'));
 showRide(ride,false);drawHist()}
@@ -431,6 +453,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribu
 const line=L.polyline(r.pts,{color:'#c6ff3d',weight:5,opacity:.95}).addTo(map);
 L.circleMarker(r.pts[0],{radius:7,color:'#0b0d0f',weight:2,fillColor:'#c6ff3d',fillOpacity:1}).bindTooltip('출발').addTo(map);
 L.circleMarker(r.pts.at(-1),{radius:7,color:'#0b0d0f',weight:2,fillColor:'#ff5a1f',fillOpacity:1}).bindTooltip('도착').addTo(map);
+if(r.dest)L.circleMarker([r.dest.lat,r.dest.lng],{radius:9,color:'#ffd84a',weight:3,fill:false}).bindTooltip(`목적지: ${r.dest.name}${r.dest.arrived?' (도착)':''}`).addTo(map);
 r.photos.forEach((p,i)=>{if(p.at)L.marker(p.at,{icon:L.divIcon({className:'',html:`<div class="pin" style="background-image:url('${purl(p)}')"></div>`,iconSize:[30,30],iconAnchor:[15,15]})}).on('click',()=>openShot(i)).addTo(map)});
 map.fitBounds(line.getBounds(),{padding:[28,28]});setTimeout(()=>map&&map.invalidateSize(),60)}}
 function openShot(i){const p=shown.photos[i];$('viewImg').src=purl(p);$('viewTxt').textContent=`${p.km.toFixed(2)}km 지점 · ${fmt(p.sec)}`;$('view').hidden=false;$('viewClose').focus()}
@@ -485,7 +508,50 @@ async function startGreeting(){const me=R;if(!me)return;let line,extra='';
 const w=await getWeather(await getPos(me.demo));if(R!==me||me.done)return;
 if(w){const k=wxKind(w);line=pickLine(k);const t=Math.round(+w.temperature_2m);if(isFinite(t))extra=` 지금 기온은 ${t<0?`영하 ${-t}`:t}도예요.`;me.wx={k,name:WXNAME[k],t}}else line=pickLine(slot());
 const wait=greetAt-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));if(R!==me||me.done)return;
-me.greetWait=false;const cue=(me.phase===0||me.phase<0)?' 천천히 몸부터 풀어요. 페달은 박자에 맞춰 가볍게 돌려 주세요.':'';speak(line+extra+cue+(introText?' '+introText:''));introText=''}
+me.greetWait=false;const cue=(me.phase===0||me.phase<0)?' 천천히 몸부터 풀어요. 페달은 박자에 맞춰 가볍게 돌려 주세요.':'';const dg=me.dest?` 오늘 목적지는 ${me.dest.name}${josa(me.dest.name,'이에요','예요')}.${me.d0?` 직선거리로 약 ${me.d0.toFixed(1)}킬로미터예요.`:''}`:'';speak(line+extra+dg+cue+(introText?' '+introText:''));introText=''}
+
+/* ---- 목적지까지 ---- */
+let dest=null,favs=[];try{dest=JSON.parse(localStorage.getItem('ride-coach-dest'))}catch(e){}try{favs=JSON.parse(localStorage.getItem('ride-coach-favs'))||[]}catch(e){}
+let dmap=null,dmark=null,mymark=null;
+const saveDest=()=>{try{localStorage.setItem('ride-coach-dest',JSON.stringify(dest));localStorage.setItem('ride-coach-favs',JSON.stringify(favs))}catch(e){}};
+function showDestBox(){const on=course===-1;$('destBox').hidden=!on;if(on)initDmap();drawDest()}
+function initDmap(){if(!window.L){$('destInfo').textContent='지도를 불러올 수 없어요. 장소 검색으로 목적지를 정해 주세요.';return}
+if(!dmap){const lp=lastPos();dmap=L.map('destMap',{zoomControl:true});dmap.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(dmap);
+if(dest)dmap.setView([dest.lat,dest.lng],14);else if(lp)dmap.setView(lp,13);else dmap.setView([36.3,127.8],7);
+dmap.on('click',e=>setDest({name:'지도에서 고른 곳',lat:e.latlng.lat,lng:e.latlng.lng},false))}
+setTimeout(()=>dmap&&dmap.invalidateSize(),60)}
+function setDest(d,fly){dest={name:String(d.name).slice(0,40),lat:+(+d.lat).toFixed(5),lng:+(+d.lng).toFixed(5)};saveDest();drawDest();if(fly&&dmap)dmap.setView([dest.lat,dest.lng],15);$('favNameRow').hidden=true}
+function drawDest(){if(dmap){if(dmark){dmark.remove();dmark=null}if(dest)dmark=L.circleMarker([dest.lat,dest.lng],{radius:10,color:'#ffd84a',weight:3,fillColor:'#c6ff3d',fillOpacity:.9}).bindTooltip(dest.name).addTo(dmap)}
+const lp=lastPos();if(dest)$('destInfo').innerHTML=`목적지: <b>${esc(dest.name)}</b>${lp?` · 마지막 위치에서 직선거리 약 ${hav(lp,[dest.lat,dest.lng]).toFixed(1)}km`:''}`;
+$('favList').innerHTML=favs.map((f,i)=>`<span class="fav"><button data-fav="${i}">★ ${esc(f.name)}</button><button data-favdel="${i}" aria-label="${esc(f.name)} 즐겨찾기 지우기">✕</button></span>`).join('')}
+async function searchPlace(){const q=$('destQ').value.trim();if(!q){$('destQ').focus();return}$('destRes').innerHTML='<p class="note">찾는 중…</p>';
+try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`);if(!r.ok)throw 0;const a=await r.json();
+if(!a.length){$('destRes').innerHTML='<p class="note">찾는 장소가 없어요. 다른 이름으로 검색하거나 지도를 눌러 정해 주세요.</p>';return}
+$('destRes').innerHTML=a.map((x,i)=>{const parts=String(x.display_name||'').split(',').map(s=>s.trim());const nm=x.name||parts[0];return `<button class="res" data-res="${i}">${esc(nm)}<small>${esc(parts.slice(1,4).join(', '))}</small></button>`}).join('');
+$('destRes').onclick=e=>{const b=e.target.closest('button[data-res]');if(!b)return;const x=a[+b.dataset.res];setDest({name:x.name||String(x.display_name).split(',')[0],lat:x.lat,lng:x.lon},true);$('destRes').innerHTML=''}}
+catch(e){$('destRes').innerHTML='<p class="note">지금은 장소를 검색할 수 없어요. 지도를 눌러 목적지를 정해 주세요.</p>'}}
+$('destGo').onclick=searchPlace;$('destQ').addEventListener('keydown',e=>{if(e.key==='Enter')searchPlace()});
+$('favAdd').onclick=()=>{if(!dest){note('먼저 목적지를 정해 주세요.');return}$('favNameRow').hidden=false;$('favName').value=dest.name==='지도에서 고른 곳'?'':dest.name;$('favName').focus()};
+$('favSave').onclick=()=>{const n=$('favName').value.trim();if(!n){$('favName').focus();return}dest.name=n;favs=[{...dest},...favs.filter(f=>f.name!==n)].slice(0,10);saveDest();$('favNameRow').hidden=true;drawDest();note(`'${n}'을 즐겨찾기에 저장했어요.`)};
+$('favList').addEventListener('click',e=>{const a=e.target.closest('button[data-fav]'),d=e.target.closest('button[data-favdel]');if(a){setDest(favs[+a.dataset.fav],true)}else if(d){favs.splice(+d.dataset.favdel,1);saveDest();drawDest()}});
+$('myPos').onclick=()=>{if(!navigator.geolocation){note('이 화면에서는 위치를 쓸 수 없어요.');return}navigator.geolocation.getCurrentPosition(p=>{const v=[+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4)];try{localStorage.setItem('ride-coach-pos',JSON.stringify(v))}catch(e){}
+if(dmap){if(mymark)mymark.remove();mymark=L.circleMarker(v,{radius:7,color:'#0b0d0f',weight:2,fillColor:'#4aa8ff',fillOpacity:1}).bindTooltip('내 위치').addTo(dmap);if(dest)dmap.fitBounds([v,[dest.lat,dest.lng]],{padding:[30,30]});else dmap.setView(v,14)}drawDest()},()=>note('위치를 받을 수 없어요. 위치 권한을 확인해 주세요.'),{enableHighAccuracy:false,timeout:8000,maximumAge:60000})};
+function destInit(demo){R.dest={...dest};R.d0=null;R.minRem=I;R.maxP=0;R.nextRem=null;R.half=false;R.near=false;R.lastWrong=0;R.rem=null;
+if(demo){let s=lastPos();const D=[R.dest.lat,R.dest.lng];if(!s||hav(s,D)<1||hav(s,D)>30)s=[D[0]-.025,D[1]-.03];R.pts=[s];R.d0=hav(s,D)}}
+function destEta(){const v=R.sec>90&&R.km/(R.sec/3600)>5?R.km/(R.sec/3600):(R.spd>5?R.spd:0);if(!v||R.rem==null)return '';const t=new Date(Date.now()+R.rem/v*3600000);const hh=t.getHours(),mm=t.getMinutes();return `${hh<12?'오전':'오후'} ${hh%12||12}시${mm?` ${mm}분`:''}`}
+function destPhase(i){const last=R.pts.at(-1);if(!last)return Math.max(0,R.phase);const rem=hav(last,[R.dest.lat,R.dest.lng]);R.rem=rem;if(R.d0==null)R.d0=Math.max(rem,.05);
+R.maxP=Math.max(R.maxP,Math.min(1,Math.max(0,1-rem/R.d0)));const e=destEta();$('destLine').textContent=`목적지 ${R.dest.name}까지 ${rem<1?Math.round(rem*1000)+'m':rem.toFixed(1)+'km'}${e?` · 도착 예정 ${e}`:''}`;
+if(R.coolEnd)return 3;return R.maxP<.1?0:R.maxP<.5?1:R.maxP<.9?2:3}
+function destTalk(){const rem=R.rem;if(rem==null)return false;
+if(rem<.05){R.arrived=true;bell();const n=R.dest.name;speak(`도착! ${n}에 도착했어요. 오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요. 정말 멋져요!`);finish();return true}
+if(rem<R.minRem)R.minRem=rem;
+if(rem-R.minRem>.15&&R.sec>60&&Date.now()-R.lastWrong>120000){R.lastWrong=Date.now();R.minRem=rem;speak('목적지에서 멀어지고 있어요. 방향을 한번 확인해 주세요.');return false}
+if(!R.near&&rem<.5&&R.d0>.8){R.near=true;speak('거의 다 왔어요! 목적지까지 500미터, 조금만 더 힘내요!');return false}
+if(!R.half&&R.maxP>=.5&&R.d0>1){R.half=true;const e=destEta();speak(`벌써 반이나 왔어요! 목적지까지 ${rem.toFixed(1)}킬로미터 남았어요.${e?` 이 속도면 ${e}쯤 도착해요.`:''}`);return false}
+const k=Math.floor(rem);if(R.nextRem==null)R.nextRem=k;if(k<R.nextRem&&rem>=.6){R.nextRem=k;const e=destEta();speak(`목적지까지 ${k+1}킬로미터 남았어요.${e?` 이 속도면 ${e}쯤 도착해요.`:''} 잘하고 계세요!`)}
+return false}
+showDestBox();
 
 /* ---- 함께 달리기 (실시간 상태 · 응원) ---- */
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
