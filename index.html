@@ -129,6 +129,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 .fav{display:inline-flex;align-items:center;border:1px solid var(--go);border-radius:999px;overflow:hidden}
 .fav button{min-height:40px;border:0;border-radius:0;background:none;padding:0 12px;font-size:calc(14px*var(--fs,1));color:var(--go)}
 .fav button+button{padding:0 10px;color:var(--soft);border-left:1px solid var(--line)}
+.week{background:var(--card);border:1px solid var(--go);border-radius:16px;padding:12px 14px;margin:0 0 12px}.week .wh{font-weight:800;font-size:calc(15px*var(--fs,1));margin-bottom:8px}.week .wh small{display:block;font-weight:400;color:var(--soft);font-size:calc(12px*var(--fs,1))}.week .wr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.week b{display:block;font:italic 800 calc(24px*min(var(--fs,1),1))/1.1 var(--num);color:var(--go)}.week span{font-size:calc(12px*var(--fs,1));color:var(--soft)}
 .today{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;margin:14px 0 0;padding:0 2px}
 .today .dt{font-size:calc(15px*var(--fs,1));color:var(--soft)}
 .today .dt b{display:block;font:italic 800 calc(30px*min(var(--fs,1),1))/1.05 var(--num);color:var(--ink)}
@@ -399,7 +400,10 @@ const hms=s=>{s=Math.floor(s);const hh=Math.floor(s/3600),mm=Math.floor(s%3600/6
 const t=rides.filter(r=>sameDay(new Date(r.id),n));const sec=t.reduce((a,r)=>a+r.sec,0),km=t.reduce((a,r)=>a+r.km,0);
 $('todayStat').innerHTML=t.length?`오늘 라이딩 시간<br><b>${hms(sec)}</b><br>평균 속도 <b style="font-size:calc(17px*var(--fs,1))">${(sec?km/(sec/3600):0).toFixed(1)}</b> km/h`:`오늘 라이딩 시간<br><b>0${'<small style="font-size:calc(14px*var(--fs,1));font-style:normal">분</small>'}</b><br>평균 속도 <b style="font-size:calc(17px*var(--fs,1))">0.0</b> km/h`}
 drawToday();setInterval(drawToday,20000);
-function drawHist(){drawToday();const list=rides.length?rides:hist;$('history').innerHTML=list.length?`<h2 style="margin-top:28px">지난 기록</h2>`+list.slice(0,10).map((h,i)=>`<button class="hist" ${rides.length?`data-ride="${i}"`:'disabled'}><span>${esc(h.date)}${h.photos?.length?` · 사진 ${h.photos.length}장`:''}</span><span>${h.km.toFixed(2)}km · ${fmt(h.sec)}</span></button>`).join(''):''}
+const wt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),u=x=>`<small style="font-size:calc(13px*var(--fs,1));font-style:normal">${x}</small>`;return h?`${h}${u('시간')} ${m}${u('분')}`:m?`${m}${u('분')}${m<10&&s%60?` ${s%60}${u('초')}`:''}`:`${s}${u('초')}`};
+function weekBox(){if(!rides.length)return '';const n=new Date(),from=new Date(n.getFullYear(),n.getMonth(),n.getDate()-6).getTime();const w=rides.filter(r=>r.id>=from);const sec=w.reduce((a,r)=>a+r.sec,0),km=w.reduce((a,r)=>a+r.km,0);const f=new Date(from),md=d=>`${d.getMonth()+1}.${d.getDate()}`;
+return `<div class="week" role="group" aria-label="최근 일주일 합계"><div class="wh">최근 일주일 합계 <small>${md(f)} ~ ${md(n)} · ${w.length}번 달림</small></div><div class="wr"><div><b>${wt(sec)}</b><span>운동 시간</span></div><div><b>${km.toFixed(1)}</b><span>거리 km</span></div><div><b>${(sec?km/(sec/3600):0).toFixed(1)}</b><span>평균 km/h</span></div></div></div>`}
+function drawHist(){drawToday();const list=rides.length?rides:hist;$('history').innerHTML=list.length?`<h2 style="margin-top:28px">지난 기록</h2>`+weekBox()+list.slice(0,10).map((h,i)=>`<button class="hist" ${rides.length?`data-ride="${i}"`:'disabled'}><span>${esc(h.date)}${h.photos?.length?` · 사진 ${h.photos.length}장`:''}</span><span>${h.km.toFixed(2)}km · ${fmt(h.sec)}</span></button>`).join(''):''}
 drawHist();tx('readonly',s=>s.getAll(),'rides').then(a=>{if(a&&a.length){rides=a.sort((x,y)=>y.id-x.id);drawHist()}}).catch(()=>{});
 $('history').addEventListener('click',e=>{const b=e.target.closest('button[data-ride]');if(b)showRide(rides[+b.dataset.ride],true)});
 
