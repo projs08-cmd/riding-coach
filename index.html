@@ -412,7 +412,7 @@ const wt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),
 function weekBox(){if(!rides.length)return '';const n=new Date(),from=new Date(n.getFullYear(),n.getMonth(),n.getDate()-6).getTime();const w=rides.filter(r=>r.id>=from);const sec=w.reduce((a,r)=>a+r.sec,0),km=w.reduce((a,r)=>a+r.km,0);const f=new Date(from),md=d=>`${d.getMonth()+1}.${d.getDate()}`;
 return `<div class="week" role="group" aria-label="최근 일주일 합계"><div class="wh">최근 일주일 합계 <small>${md(f)} ~ ${md(n)} · ${w.length}번 달림</small></div><div class="wr"><div><b>${wt(sec)}</b><span>운동 시간</span></div><div><b>${km.toFixed(1)}</b><span>거리 km</span></div><div><b>${(sec?km/(sec/3600):0).toFixed(1)}</b><span>평균 km/h</span></div></div></div>`}
 function drawHist(){drawToday();const list=rides.length?rides:hist;$('history').innerHTML=list.length?`<h2 style="margin-top:28px">지난 기록</h2>`+weekBox()+list.slice(0,10).map((h,i)=>`<button class="hist" ${rides.length?`data-ride="${i}"`:'disabled'}><span>${esc(h.date)}${h.photos?.length?` · 사진 ${h.photos.length}장`:''}</span><span>${h.km.toFixed(2)}km · ${fmt(h.sec)}</span></button>`).join(''):''}
-drawHist();tx('readonly',s=>s.getAll(),'rides').then(a=>{if(a&&a.length){rides=a.sort((x,y)=>y.id-x.id);drawHist()}}).catch(()=>{});
+drawHist();tx('readonly',s=>s.getAll(),'rides').then(a=>{if(a&&a.length){rides=a.sort((x,y)=>y.id-x.id);drawHist()}}).catch(()=>{}).then(()=>recover());
 $('history').addEventListener('click',e=>{const b=e.target.closest('button[data-ride]');if(b)showRide(rides[+b.dataset.ride],true)});
 
 let ac=null,metro=null,R=null,timer=null,watch=null,lock=null,useSong=false;
@@ -461,34 +461,65 @@ $('soundBtn').onclick=()=>{try{ac?.resume()}catch(e){}if(useSong)player.play().t
 const hav=(a,b)=>{const r=Math.PI/180,d1=(b[0]-a[0])*r,d2=(b[1]-a[1])*r;const x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 
 function start(){if(course===-1&&!dest){note('목적지를 먼저 정해 주세요.');$('destQ').focus();return}unlock();const bellMs=bell();greetAt=Date.now()+bellMs;setTimeout(startGreeting,0);
-setMute(false);$('stopBtn').textContent='끝내기';$('tmBox').classList.remove('stop');$('tmLbl').textContent='이동 시간';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,all:0,idle:0,halt:0,mv:true,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1};if(course===-1)destInit(demo);$('camTxt').textContent='사진 찍기';
+setMute(false);$('stopBtn').textContent='끝내기';$('tmBox').classList.remove('stop');$('tmLbl').textContent='이동 시간';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,all:0,idle:0,halt:0,mv:true,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1,t0:Date.now(),last:Date.now(),miss:0,guess:0,gap:document.hidden,hid:document.hidden,shown:0};if(course===-1)destInit(demo);$('camTxt').textContent='사진 찍기';
 $('destLine').hidden=!R.dest;$('track').innerHTML=(R.open?PH.slice(0,2):PH).map(()=>'<i><b></b></i>').join('');
 $('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;scrollTo(0,0);
 $('mode').textContent=`${cname(course)} · ${demo?'시연 모드':'실제 기록 중'}`;
-try{navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{})}catch(e){}
-if(!demo){if(!navigator.geolocation){toDemo('이 화면에서는 위치를 쓸 수 없어 시연 모드로 달려요.')}else{watch=navigator.geolocation.watchPosition(gps,()=>toDemo('위치를 받을 수 없어 시연 모드로 바꿨어요. 실제 기록은 앱을 따로 올린 뒤에 돼요.'),{enableHighAccuracy:true,maximumAge:0})}}
+keepOn();holdLive();
+if(!demo){if(!navigator.geolocation){toDemo('이 화면에서는 위치를 쓸 수 없어 시연 모드로 달려요.')}else{watchGps()}}
 timer=setInterval(tick,1000);tick();setTimeout(liveInit,50)}
 function toDemo(m){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}R.demo=true;$('mode').textContent=`${cname(R.course)} · 시연 모드`;note(m)}
-function gps(p){if(R.paused)return;const now=Date.now(),sp=p.coords.speed;const c=[p.coords.latitude,p.coords.longitude];const last=R.pts.at(-1);let d=0;if(last){d=hav(last,c);if(d<0.003){R.fix=now;if(sp!=null)R.spd=sp*3.6;else if(now-(R.fixT||now)>5000)R.spd=0;return}R.km+=d}R.pts.push(c);const dt=(now-(R.fixT||now))/1000;R.spd=sp!=null?sp*3.6:(last&&dt>0?d/dt*3600:0);R.fixT=now;R.fix=now}
-function tick(){if(R.paused){if(!R.demo){R.all++;$('tsub').textContent=tsub()}if(Date.now()-lastPub>15000)pubMe();return}const total=R.seg[3][1];const step=R.demo?(R.dest?15:R.open?30:Math.max(10,Math.round(total/120))):1;
-let mv;if(R.demo){if(R.halt>0){R.halt--;mv=false}else{mv=true;if(R.phase>0&&R.all>120&&Math.random()<.06)R.halt=2}}else mv=!!R.fix&&Date.now()-R.fix<8000&&R.spd>=2;
+/* ---- 화면이 꺼져도 이어가기 ---- */
+function watchGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(p=>gps(p),gpsErr,{enableHighAccuracy:true,maximumAge:0})}
+/* 실제로 달리던 기록은 신호가 끊겨도 시연 모드로 바꾸지 않음 */
+function gpsErr(e){if(!R||R.done||R.demo)return;if(e.code===1&&!R.pts.length){toDemo('위치를 받을 수 없어 시연 모드로 바꿨어요. 위치 권한을 허용하면 실제로 기록돼요.');return}
+if(!document.hidden)note(e.code===1?'위치 권한이 꺼졌어요. 지금까지의 기록은 그대로 있어요.':'위치 신호를 찾고 있어요. 신호가 잡히면 이어서 기록해요.')}
+let lockAsk=false,lockWarn=false;
+function keepOn(){if(lock||lockAsk||document.hidden||!R||R.done)return;const fail=()=>{lockAsk=false;if(!lockWarn&&R&&!R.done&&!document.hidden){lockWarn=true;note('화면이 저절로 꺼질 수 있어요. 휴대폰 절전 모드를 꺼 주세요.')}};
+if(!navigator.wakeLock){fail();return}lockAsk=true;navigator.wakeLock.request('screen').then(l=>{lockAsk=false;if(!R||R.done){l.release().catch(()=>{});return}lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(fail)}
+document.addEventListener('visibilitychange',()=>{if(!R||R.done)return;
+if(document.hidden){R.hid=R.gap=true;saveDraft();return}
+R.shown=Date.now();tick();if(!R||R.done)return;R.hid=false;keepOn();if(!R.demo)watchGps();
+if(!R.paused&&!muted){try{ac?.resume().catch(()=>{})}catch(e){}if(useSong&&player.paused&&!player.ended)player.play().catch(blocked)}});
+/* 위치가 끊긴 동안의 시간을 실제 이동 거리로 정리 */
+function settle(d,gap){if(gap>10){if(d!=null&&d/gap*3600>=2){R.sec+=R.miss;R.idle-=R.miss}else{R.sec-=R.guess;R.idle+=R.guess}
+if(R.gap)note(`화면이 꺼져 있던 ${fmt(gap)} 동안의 기록을 이어 붙였어요.`)}R.miss=R.guess=0;R.gap=false}
+function gps(p,force){if(!R||R.done||R.paused)return;const now=Date.now();if(now-R.last>2500){tick();if(R.done)return}
+const sp=p.coords.speed,c=[p.coords.latitude,p.coords.longitude],last=R.pts.at(-1);
+if(!force&&R.gap&&last&&p.coords.accuracy>50&&now-R.shown<15000)return;
+const d=last?hav(last,c):null;settle(d,(now-(R.fix||R.t0))/1000);
+if(last){if(d<0.003){R.fix=now;if(sp!=null)R.spd=sp*3.6;else if(now-(R.fixT||now)>5000)R.spd=0;return}R.km+=d}
+R.pts.push(c);const dt=(now-(R.fixT||now))/1000;R.spd=sp!=null?sp*3.6:(last&&dt>0?d/dt*3600:0);R.fixT=now;R.fix=now}
+/* 달리는 중 임시 저장: 앱이 강제로 닫혀도 다음에 열 때 되살림 */
+const draftDb=fn=>new Promise((res,rej)=>{const q=indexedDB.open('ride-coach-draft',1);q.onupgradeneeded=()=>q.result.createObjectStore('d',{keyPath:'k'});q.onerror=()=>rej(q.error);q.onsuccess=()=>{const db=q.result,t=db.transaction('d','readwrite'),o=fn(t.objectStore('d'));t.oncomplete=()=>{db.close();res(o.result)};t.onerror=()=>{db.close();rej(t.error)}}});
+let draftJob=Promise.resolve(),draftAt=0,letGo=null;
+function rideOf(id){const t=new Date(id);return {id,wx:R.wx||null,dest:R.dest?{...R.dest,arrived:!!R.arrived}:null,course:R.dest?`목적지까지 · ${R.dest.name}`:cname(R.course),date:`${t.getMonth()+1}월 ${t.getDate()}일`,km:R.km,sec:R.sec,all:R.all,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))}}
+function saveDraft(){draftAt=Date.now();if(!R||R.done||R.demo||!R.pts.length)return;const me=R,ride=rideOf(Date.now());draftJob=draftJob.then(()=>me.done?0:draftDb(o=>o.put({k:'now',ride}))).catch(()=>{})}
+function dropDraft(){draftJob=draftJob.then(()=>draftDb(o=>o.delete('now'))).catch(()=>{}).then(()=>{letGo?.();letGo=null})}
+function holdLive(){try{navigator.locks?.request('ride-coach-live',()=>new Promise(ok=>{if(!R||R.done)ok();else letGo=ok})).catch(()=>{})}catch(e){}}
+function recover(){const go=async()=>{const v=await draftDb(o=>o.get('now'));if(!v)return;const r=v.ride;if(r.km>=.05){await tx('readwrite',s=>s.put(r),'rides');rides=[r,...rides.filter(x=>x.id!==r.id)].sort((x,y)=>y.id-x.id);hist.unshift({date:r.date,km:r.km,sec:r.sec,all:r.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}drawHist();note('지난번에 갑자기 닫힌 라이딩을 지난 기록에 되살렸어요.')}await draftDb(o=>o.delete('now'))};
+try{if(navigator.locks)navigator.locks.request('ride-coach-live',{ifAvailable:true},l=>l?go():0).catch(()=>{});else go().catch(()=>{})}catch(e){}}
+function tick(){const now=Date.now();if(now<R.last)R.last=now;const dt=Math.round((now-R.last)/1000);R.last+=dt*1000;if(now-draftAt>10000)saveDraft();
+if(R.paused){if(!R.demo){R.all+=dt;$('tsub').textContent=tsub()}if(Date.now()-lastPub>15000)pubMe();return}const total=R.seg[3][1];const step=R.demo?(R.dest?15:R.open?30:Math.max(10,Math.round(total/120))):dt;
+let mv;if(R.demo){if(R.halt>0){R.halt--;mv=false}else{mv=true;if(R.phase>0&&R.all>120&&Math.random()<.06)R.halt=2}}else if(R.fix&&now-R.fix<8000)mv=R.spd>=2;else if(R.hid){mv=true;R.guess+=step}else{mv=false;R.miss+=step}
 R.all+=step;if(mv)R.sec+=step;else R.idle+=step;if(mv!==R.mv){R.mv=mv;$('tmBox').classList.toggle('stop',!mv);$('tmLbl').textContent=mv?'이동 시간':'멈춤 · 시간 정지'}else R.mv=mv;
 let i=R.seg.findIndex(s=>R.sec<s[1]);if(i<0)i=3;if(R.coolEnd)i=3;
 if(R.demo&&!mv)R.spd=0;else if(R.demo){const v=PH[R.dest?Math.max(0,R.phase):i].v+(Math.random()*4-2);R.spd=v;const d=v*step/3600;R.km+=d;if(R.dest){const l0=R.pts.at(-1);R.dir=Math.atan2((R.dest.lng-l0[1])*91,(R.dest.lat-l0[0])*111)+(Math.random()-.5)*.5}else R.dir+=Math.random()*.5-.25;const last=R.pts.at(-1)||[35.15,126.85];R.pts.push([last[0]+Math.cos(R.dir)*d/111,last[1]+Math.sin(R.dir)*d/91])}
 if(R.dest)i=destPhase(i);
 if(i!==R.phase){R.phase=i;const p=PH[i];const free=R.open&&i===1;$('stage').textContent=free?'자유 달리기':`${p.k} · ${p.name}`;$('bpmTxt').innerHTML=`${p.bpm}<br><small style="font-size:calc(13px*var(--fs,1))">BPM</small>`;music(i);if(i===0&&R.greetWait){$('sayTxt').textContent='오늘 날씨를 살펴보는 중이에요…'}else{speak((free?'몸이 다 풀렸어요~! 이제 원하는 만큼 자유롭게 달려 봐요. 끝내고 싶을 때 끝내기를 눌러 주세요.':p.cue)+(introText?' '+introText:''));introText=''}}
 else if(R.dest){if(destTalk())return}
-else if(R.km>=R.nextKm){speak(`${R.nextKm}킬로미터 돌파! 아주 잘하고 계세요~!`);R.nextKm++}
+else if(R.km>=R.nextKm){R.nextKm=Math.floor(R.km);speak(`${R.nextKm}킬로미터 돌파! 아주 잘하고 계세요~!`);R.nextKm++}
 if(R.dest){const B=[0,.1,.5,.9,1];document.querySelectorAll('#track b').forEach((b,k)=>{b.style.width=`${Math.max(0,Math.min(1,(R.maxP-B[k])/(B[k+1]-B[k])))*100}%`})}else document.querySelectorAll('#track b').forEach((b,k)=>{const [a,z]=R.seg[k];b.style.width=`${z===I?(R.sec>a?100:0):Math.max(0,Math.min(1,(R.sec-a)/(z-a)))*100}%`});
 $('spd').textContent=R.spd.toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);$('tsub').textContent=tsub();liveUpd();
-if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if((!R.open&&R.sec>=total)||(R.coolEnd&&R.sec>=R.coolEnd))finish()}
+if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if(((!R.open&&R.sec>=total)||(R.coolEnd&&R.sec>=R.coolEnd))&&!(R.guess&&(R.hid||now-R.shown<20000)))finish()}
 function tsub(){return `${R.dest?'출발 후':'전체'} ${fmt(R.all)} · 멈춘 시간 ${fmt(R.all-R.sec)}`}
-function finish(){clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
+function finish(){if(R.done)return;
+if(!R.demo&&!R.paused&&R.gap&&R.fix&&Date.now()-R.fix>10000&&R.settled!==2){if(R.settled)return;R.settled=1;const me=R,end=()=>{if(R!==me||me.done)return;me.settled=2;finish()};note('화면이 꺼져 있던 동안의 거리를 확인하고 끝낼게요…');navigator.geolocation.getCurrentPosition(p=>{if(R===me&&!me.done)gps(p,true);end()},end,{enableHighAccuracy:true,maximumAge:0,timeout:8000});return}
+clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
 if(!R.arrived)speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
-const t=new Date(),date=`${t.getMonth()+1}월 ${t.getDate()}일`;
-const ride={id:Date.now(),wx:R.wx||null,dest:R.dest?{...R.dest,arrived:!!R.arrived}:null,course:R.dest?`목적지까지 · ${R.dest.name}`:cname(R.course),date,km:R.km,sec:R.sec,all:R.all,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))};
+const ride=rideOf(Date.now()),date=ride.date;
 hist.unshift({date,km:R.km,sec:R.sec,all:R.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}
-rides.unshift(ride);tx('readwrite',s=>s.put(ride),'rides').catch(()=>note('이 화면에서는 기록이 저장되지 않아요. 깃허브 주소에서는 저장돼요.'));
+rides.unshift(ride);tx('readwrite',s=>s.put(ride),'rides').then(dropDraft).catch(()=>note('이 화면에서는 기록이 저장되지 않아요. 깃허브 주소에서는 저장돼요.'));
 showRide(ride,false);drawHist()}
 
 let map=null,shown=null;
