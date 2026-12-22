@@ -204,9 +204,9 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
     <label class="opt" style="margin:10px 0 0;font-weight:400;font-size:calc(15px*var(--fs,1))"><input type="checkbox" id="introChk"> 곡이 시작할 때 곡 소개하기</label>
     <p class="note" id="voiceNote" style="margin:8px 0 0"></p>
   </div>
-  <label class="opt"><input type="checkbox" id="demo" checked> 시연 모드 (약 2분 안에 빠르게 돌려 보기, 가상 경로)</label>
+  <label class="opt"><input type="checkbox" id="demo" autocomplete="off"> 시연 모드 (실제로 안 달리고 미리 보기, 가상 경로)</label>
   <button class="go big" id="startBtn">출발하기</button>
-  <p class="note">구간마다 곡을 여러 개 골라 두면 차례로 한 번씩만 나와요. 곡이 다 끝나거나 고른 곡이 없으면 박자에 맞춘 메트로놈 소리가 나와요. 고른 곡도 기억해 둬요. 시연 모드를 끄면 휴대폰 위치(GPS)로 실제 기록을 시도해요.</p>
+  <p class="note">구간마다 곡을 여러 개 골라 두면 차례로 한 번씩만 나와요. 곡이 다 끝나거나 고른 곡이 없으면 박자에 맞춘 메트로놈 소리가 나와요. 고른 곡도 기억해 둬요. 실제로 달릴 때는 시연 모드를 꺼 두세요. 휴대폰 위치(GPS)로 기록해요.</p>
   <div id="history"></div>
 </section>
 
@@ -300,9 +300,11 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   <div class="rc" id="card"></div>
   <p class="note">정식 앱에서는 이 카드를 이미지로 저장해 카카오톡이나 인스타그램에 바로 올릴 수 있게 만들 거예요.</p>
   <div class="ctl" style="margin-top:12px"><button id="copyBtn">기록 글로 복사</button><button class="go" id="againBtn">처음으로</button></div>
+  <button id="delBtn" style="width:100%;margin-top:10px;color:#ff8a5c;border-color:#ff5a1f">이 기록 삭제</button>
 </section>
 <div class="lockOv" id="lockOv" hidden role="dialog" aria-modal="true" aria-label="화면 잠김"></div>
 <div class="view" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="askT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">숨 고르기 3분 하고 끝낼까요?</h2><p style="color:var(--soft);margin:0 0 16px;text-align:left">느린 박자에 맞춰 천천히 페달을 돌리며 마무리하면 몸이 덜 피곤해요. '숨 고르기'에 고른 곡이 나와요.</p><button class="go" id="coolGo" style="width:100%">숨 고르기 3분 하기</button><div class="ctl" style="margin-top:10px"><button id="coolNo">바로 끝내기</button><button id="coolCancel">계속 달리기</button></div></div></div>
+<div class="view" id="delAsk" hidden role="dialog" aria-modal="true" aria-labelledby="delT"><div style="background:var(--card);border:2px solid #ff5a1f;border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="delT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">이 기록을 삭제할까요?</h2><p id="delTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl"><button id="delNo">취소</button><button id="delYes" style="background:#ff5a1f;border-color:#ff5a1f;color:#0b0d0f">삭제</button></div></div></div>
 <div class="view" id="view" hidden role="dialog" aria-modal="true"><img id="viewImg" alt="라이딩 중 찍은 사진"><p id="viewTxt"></p><button class="go" id="viewClose">닫기</button></div>
 <div id="toast" hidden role="status" style="position:fixed;left:16px;right:16px;bottom:20px;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:10;text-align:center"></div>
 
@@ -405,13 +407,13 @@ const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMont
 function drawToday(){const n=new Date();
 $('dt').innerHTML=`${n.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'})}<b>${n.toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}</b>`;
 const hms=s=>{s=Math.floor(s);const hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;const u=x=>`<small style="font-size:calc(14px*var(--fs,1));font-style:normal">${x}</small>`;return hh?`${hh}${u('시간')} ${mm}${u('분')}`:`${mm}${u('분')} ${ss}${u('초')}`};
-const t=rides.filter(r=>sameDay(new Date(r.id),n));const sec=t.reduce((a,r)=>a+r.sec,0),km=t.reduce((a,r)=>a+r.km,0);
+const t=rides.filter(r=>!r.demo&&sameDay(new Date(r.id),n));const sec=t.reduce((a,r)=>a+r.sec,0),km=t.reduce((a,r)=>a+r.km,0);
 $('todayStat').innerHTML=t.length?`오늘 라이딩 시간<br><b>${hms(sec)}</b><br>평균 속도 <b style="font-size:calc(17px*var(--fs,1))">${(sec?km/(sec/3600):0).toFixed(1)}</b> km/h`:`오늘 라이딩 시간<br><b>0${'<small style="font-size:calc(14px*var(--fs,1));font-style:normal">분</small>'}</b><br>평균 속도 <b style="font-size:calc(17px*var(--fs,1))">0.0</b> km/h`}
 drawToday();setInterval(drawToday,20000);
 const wt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),u=x=>`<small style="font-size:calc(13px*var(--fs,1));font-style:normal">${x}</small>`;return h?`${h}${u('시간')} ${m}${u('분')}`:m?`${m}${u('분')}${m<10&&s%60?` ${s%60}${u('초')}`:''}`:`${s}${u('초')}`};
-function weekBox(){if(!rides.length)return '';const n=new Date(),from=new Date(n.getFullYear(),n.getMonth(),n.getDate()-6).getTime();const w=rides.filter(r=>r.id>=from);const sec=w.reduce((a,r)=>a+r.sec,0),km=w.reduce((a,r)=>a+r.km,0);const f=new Date(from),md=d=>`${d.getMonth()+1}.${d.getDate()}`;
+function weekBox(){if(!rides.length)return '';const n=new Date(),from=new Date(n.getFullYear(),n.getMonth(),n.getDate()-6).getTime();const w=rides.filter(r=>!r.demo&&r.id>=from);const sec=w.reduce((a,r)=>a+r.sec,0),km=w.reduce((a,r)=>a+r.km,0);const f=new Date(from),md=d=>`${d.getMonth()+1}.${d.getDate()}`;
 return `<div class="week" role="group" aria-label="최근 일주일 합계"><div class="wh">최근 일주일 합계 <small>${md(f)} ~ ${md(n)} · ${w.length}번 달림</small></div><div class="wr"><div><b>${wt(sec)}</b><span>운동 시간</span></div><div><b>${km.toFixed(1)}</b><span>거리 km</span></div><div><b>${(sec?km/(sec/3600):0).toFixed(1)}</b><span>평균 km/h</span></div></div></div>`}
-function drawHist(){drawToday();const list=rides.length?rides:hist;$('history').innerHTML=list.length?`<h2 style="margin-top:28px">지난 기록</h2>`+weekBox()+list.slice(0,10).map((h,i)=>`<button class="hist" ${rides.length?`data-ride="${i}"`:'disabled'}><span>${esc(h.date)}${h.photos?.length?` · 사진 ${h.photos.length}장`:''}</span><span>${h.km.toFixed(2)}km · ${fmt(h.sec)}</span></button>`).join(''):''}
+function drawHist(){drawToday();const list=rides.length?rides:hist;$('history').innerHTML=list.length?`<h2 style="margin-top:28px">지난 기록</h2>`+weekBox()+list.slice(0,10).map((h,i)=>`<button class="hist" ${rides.length?`data-ride="${i}"`:'disabled'}><span>${h.demo?'[시연] ':''}${esc(h.date)}${h.photos?.length?` · 사진 ${h.photos.length}장`:''}</span><span>${h.km.toFixed(2)}km · ${fmt(h.sec)}</span></button>`).join(''):''}
 drawHist();tx('readonly',s=>s.getAll(),'rides').then(a=>{if(a&&a.length){rides=a.sort((x,y)=>y.id-x.id);drawHist()}}).catch(()=>{}).then(()=>recover());
 $('history').addEventListener('click',e=>{const b=e.target.closest('button[data-ride]');if(b)showRide(rides[+b.dataset.ride],true)});
 
@@ -466,13 +468,14 @@ $('destLine').hidden=!R.dest;$('track').innerHTML=(R.open?PH.slice(0,2):PH).map(
 $('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;scrollTo(0,0);
 $('mode').textContent=`${cname(course)} · ${demo?'시연 모드':'실제 기록 중'}`;
 keepOn();holdLive();
-if(!demo){if(!navigator.geolocation){toDemo('이 화면에서는 위치를 쓸 수 없어 시연 모드로 달려요.')}else{watchGps()}}
+if(!demo){if(!navigator.geolocation){noGps('이 화면에서는 위치를 쓸 수 없어 기록할 수 없어요.');return}watchGps()}
 timer=setInterval(tick,1000);tick();setTimeout(liveInit,50)}
-function toDemo(m){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}R.demo=true;$('mode').textContent=`${cname(R.course)} · 시연 모드`;note(m)}
+/* 위치를 못 쓰면 가상 기록을 만들지 않고 출발을 취소함 */
+function noGps(m){if(!R||R.done)return;R.done=true;clearInterval(timer);if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}clearMe();stopMusic();try{speechSynthesis.cancel()}catch(e){}try{lock?.release()}catch(e){}dropDraft();$('ask').hidden=true;$('ride').hidden=true;$('setup').hidden=false;note(m)}
 /* ---- 화면이 꺼져도 이어가기 ---- */
 function watchGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(p=>gps(p),gpsErr,{enableHighAccuracy:true,maximumAge:0})}
 /* 실제로 달리던 기록은 신호가 끊겨도 시연 모드로 바꾸지 않음 */
-function gpsErr(e){if(!R||R.done||R.demo)return;if(e.code===1&&!R.pts.length){toDemo('위치를 받을 수 없어 시연 모드로 바꿨어요. 위치 권한을 허용하면 실제로 기록돼요.');return}
+function gpsErr(e){if(!R||R.done||R.demo)return;if(e.code===1&&!R.pts.length){noGps('위치 권한이 꺼져 있어 출발하지 못했어요. 위치를 허용한 뒤 다시 출발해 주세요.');return}
 if(!document.hidden)note(e.code===1?'위치 권한이 꺼졌어요. 지금까지의 기록은 그대로 있어요.':'위치 신호를 찾고 있어요. 신호가 잡히면 이어서 기록해요.')}
 let lockAsk=false,lockWarn=false;
 function keepOn(){if(lock||lockAsk||document.hidden||!R||R.done)return;const fail=()=>{lockAsk=false;if(!lockWarn&&R&&!R.done&&!document.hidden){lockWarn=true;note('화면이 저절로 꺼질 수 있어요. 휴대폰 절전 모드를 꺼 주세요.')}};
@@ -493,7 +496,7 @@ R.pts.push(c);const dt=(now-(R.fixT||now))/1000;R.spd=sp!=null?sp*3.6:(last&&dt>
 /* 달리는 중 임시 저장: 앱이 강제로 닫혀도 다음에 열 때 되살림 */
 const draftDb=fn=>new Promise((res,rej)=>{const q=indexedDB.open('ride-coach-draft',1);q.onupgradeneeded=()=>q.result.createObjectStore('d',{keyPath:'k'});q.onerror=()=>rej(q.error);q.onsuccess=()=>{const db=q.result,t=db.transaction('d','readwrite'),o=fn(t.objectStore('d'));t.oncomplete=()=>{db.close();res(o.result)};t.onerror=()=>{db.close();rej(t.error)}}});
 let draftJob=Promise.resolve(),draftAt=0,letGo=null;
-function rideOf(id){const t=new Date(id);return {id,wx:R.wx||null,dest:R.dest?{...R.dest,arrived:!!R.arrived}:null,course:R.dest?`목적지까지 · ${R.dest.name}`:cname(R.course),date:`${t.getMonth()+1}월 ${t.getDate()}일`,km:R.km,sec:R.sec,all:R.all,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))}}
+function rideOf(id){const t=new Date(id);return {id,demo:!!R.demo,wx:R.wx||null,dest:R.dest?{...R.dest,arrived:!!R.arrived}:null,course:R.dest?`목적지까지 · ${R.dest.name}`:cname(R.course),date:`${t.getMonth()+1}월 ${t.getDate()}일`,km:R.km,sec:R.sec,all:R.all,pts:R.pts,photos:R.photos.map(p=>({blob:p.blob,at:p.at,km:p.km,sec:p.sec}))}}
 function saveDraft(){draftAt=Date.now();if(!R||R.done||R.demo||!R.pts.length)return;const me=R,ride=rideOf(Date.now());draftJob=draftJob.then(()=>me.done?0:draftDb(o=>o.put({k:'now',ride}))).catch(()=>{})}
 function dropDraft(){draftJob=draftJob.then(()=>draftDb(o=>o.delete('now'))).catch(()=>{}).then(()=>{letGo?.();letGo=null})}
 function holdLive(){try{navigator.locks?.request('ride-coach-live',()=>new Promise(ok=>{if(!R||R.done)ok();else letGo=ok})).catch(()=>{})}catch(e){}}
@@ -518,7 +521,7 @@ if(!R.demo&&!R.paused&&R.gap&&R.fix&&Date.now()-R.fix>10000&&R.settled!==2){if(R
 clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
 if(!R.arrived)speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
 const ride=rideOf(Date.now()),date=ride.date;
-hist.unshift({date,km:R.km,sec:R.sec,all:R.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}
+hist.unshift({date,demo:!!R.demo,km:R.km,sec:R.sec,all:R.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}
 rides.unshift(ride);tx('readwrite',s=>s.put(ride),'rides').then(dropDraft).catch(()=>note('이 화면에서는 기록이 저장되지 않아요. 깃허브 주소에서는 저장돼요.'));
 showRide(ride,false);drawHist()}
 
@@ -529,8 +532,8 @@ return `<svg viewBox="0 0 320 200" role="img" aria-label="달린 경로"><polyli
 function showRide(r,old){shown=r;if(map){map.remove();map=null}
 const avg=r.sec?r.km/(r.sec/3600):0;const useMap=!!window.L&&r.pts.length>1;
 $('doneTitle').textContent=old?`${r.date} 기록 카드`:'오늘의 기록 카드';
-$('card').innerHTML=`<h3>${esc(r.date)} 라이딩 · ${esc(r.course||'20분')}${r.wx?` · ${esc(r.wx.name)} ${r.wx.t}°C`:''}</h3><div class="d">${r.km.toFixed(2)}<small style="font-size:calc(20px*var(--fs,1))"> km</small></div>${useMap?'<div class="map" id="map" role="img" aria-label="달린 경로 지도"></div>':svgRoute(r.pts)}<div class="row"><div><b>${fmt(r.sec)}</b><span>이동 시간</span></div><div><b>${avg.toFixed(1)}</b><span>평균 km/h</span></div><div><b>${r.photos.length}</b><span>사진</span></div></div>${r.all?`<p class="tline">${r.dest?`목적지까지 걸린 시간 <b>${fmt(r.all)}</b><br>실제 이동 시간 <b>${fmt(r.sec)}</b> · 멈춘 시간 <b>${fmt(Math.max(0,r.all-r.sec))}</b>`:`전체 시간 <b>${fmt(r.all)}</b> · 멈춘 시간 <b>${fmt(Math.max(0,r.all-r.sec))}</b>`}</p>`:''}${r.photos.length?`<div class="shots" style="margin-top:14px">${r.photos.map((p,i)=>`<button data-shot="${i}" aria-label="${i+1}번째 사진 크게 보기"><img src="${purl(p)}" alt=""></button>`).join('')}</div>`:''}`;
-r.text=`${r.date} 라이딩 기록: ${r.km.toFixed(2)}km, 이동 시간 ${fmt(r.sec)}${r.all?`(${r.dest?'목적지까지':'전체'} ${fmt(r.all)})`:''}, 평균 ${avg.toFixed(1)}km/h${r.photos.length?`, 사진 ${r.photos.length}장`:''}. ${esc(r.course||'')}${r.course==='자율달리기'?'':' 코스'}, 라이딩 코치와 함께 달렸어요!`;
+$('card').innerHTML=`<h3>${r.demo?'[시연] ':''}${esc(r.date)} 라이딩 · ${esc(r.course||'20분')}${r.wx?` · ${esc(r.wx.name)} ${r.wx.t}°C`:''}</h3><div class="d">${r.km.toFixed(2)}<small style="font-size:calc(20px*var(--fs,1))"> km</small></div>${useMap?'<div class="map" id="map" role="img" aria-label="달린 경로 지도"></div>':svgRoute(r.pts)}<div class="row"><div><b>${fmt(r.sec)}</b><span>이동 시간</span></div><div><b>${avg.toFixed(1)}</b><span>평균 km/h</span></div><div><b>${r.photos.length}</b><span>사진</span></div></div>${r.all?`<p class="tline">${r.dest?`목적지까지 걸린 시간 <b>${fmt(r.all)}</b><br>실제 이동 시간 <b>${fmt(r.sec)}</b> · 멈춘 시간 <b>${fmt(Math.max(0,r.all-r.sec))}</b>`:`전체 시간 <b>${fmt(r.all)}</b> · 멈춘 시간 <b>${fmt(Math.max(0,r.all-r.sec))}</b>`}</p>`:''}${r.photos.length?`<div class="shots" style="margin-top:14px">${r.photos.map((p,i)=>`<button data-shot="${i}" aria-label="${i+1}번째 사진 크게 보기"><img src="${purl(p)}" alt=""></button>`).join('')}</div>`:''}`;
+r.text=`${r.demo?'[시연] ':''}${r.date} 라이딩 기록: ${r.km.toFixed(2)}km, 이동 시간 ${fmt(r.sec)}${r.all?`(${r.dest?'목적지까지':'전체'} ${fmt(r.all)})`:''}, 평균 ${avg.toFixed(1)}km/h${r.photos.length?`, 사진 ${r.photos.length}장`:''}. ${esc(r.course||'')}${r.course==='자율달리기'?'':' 코스'}, 라이딩 코치와 함께 달렸어요!`;
 $('setup').hidden=true;$('ride').hidden=true;$('done').hidden=false;scrollTo(0,0);
 if(useMap){map=L.map('map',{zoomControl:false});map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');let warned=false;
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).on('tileerror',()=>{if(!warned){warned=true;note('이 화면에서는 지도 그림을 불러올 수 없어 경로만 보여요. 깃허브 주소에서는 지도가 나와요.')}}).addTo(map);
@@ -543,7 +546,7 @@ map.fitBounds(line.getBounds(),{padding:[28,28]});setTimeout(()=>map&&map.invali
 function openShot(i){const p=shown.photos[i];$('viewImg').src=purl(p);$('viewTxt').textContent=`${p.km.toFixed(2)}km 지점 · ${fmt(p.sec)}`;$('view').hidden=false;$('viewClose').focus()}
 $('card').addEventListener('click',e=>{const b=e.target.closest('button[data-shot]');if(b)openShot(+b.dataset.shot)});
 $('viewClose').onclick=()=>{$('view').hidden=true};
-addEventListener('keydown',e=>{if(e.key==='Escape')$('view').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('view').hidden=$('delAsk').hidden=true});
 $('camBtn').onclick=()=>{if(!R)return;if(!R.demo&&!R.paused&&R.spd>6){note('안전을 위해 자전거를 멈춘 뒤에 찍어 주세요.');return}$('camFile').click()};
 $('camFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f||!R)return;R.photos.push({blob:f,at:R.pts.at(-1)||null,km:R.km,sec:R.sec});$('camTxt').textContent=`사진 ${R.photos.length}장 · 더 찍기`;note(`${R.km.toFixed(2)}km 지점에 사진을 남겼어요.`)};
 
@@ -555,6 +558,14 @@ $('track').insertAdjacentHTML('beforeend','<i><b></b></i>');$('stopBtn').textCon
 $('coolNo').onclick=()=>{$('ask').hidden=true;finish()};
 $('coolCancel').onclick=()=>{$('ask').hidden=true};
 $('againBtn').onclick=()=>{$('done').hidden=true;$('setup').hidden=false;if(map){map.remove();map=null}};
+/* 기록 삭제: 저장소에서 지워진 것을 확인한 뒤 목록에서 뺌 */
+$('delBtn').onclick=()=>{if(!shown)return;$('delTxt').textContent=`${shown.demo?'[시연] ':''}${shown.date} · ${shown.km.toFixed(2)}km · ${fmt(shown.sec)}${shown.photos?.length?` · 사진 ${shown.photos.length}장`:''} 기록이 지워져요. 지우면 되돌릴 수 없어요.`;$('delAsk').hidden=false;$('delNo').focus()};
+$('delNo').onclick=()=>{$('delAsk').hidden=true};
+$('delYes').onclick=async()=>{const r=shown;if(!r||$('delYes').disabled)return;$('delYes').disabled=true;
+try{await tx('readwrite',s=>s.delete(r.id),'rides');rides=rides.filter(x=>x.id!==r.id);
+const k=hist.findIndex(h=>h.date===r.date&&h.km===r.km&&h.sec===r.sec);if(k>=0){hist.splice(k,1);try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}}
+shown=null;drawHist();$('againBtn').click();note('기록을 삭제했어요.')}catch(e){note('기록을 삭제하지 못했어요. 다시 해 주세요.')}
+$('delAsk').hidden=true;$('delYes').disabled=false};
 $('copyBtn').onclick=()=>{const t=shown?.text||'';navigator.clipboard.writeText(t).then(()=>note('기록을 복사했어요. 메시지에 붙여 넣으면 돼요.')).catch(()=>note(t))};
 /* ---- 날씨 인사 ---- */
 let greetAt=0;
