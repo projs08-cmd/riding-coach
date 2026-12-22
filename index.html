@@ -305,6 +305,8 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 <div class="lockOv" id="lockOv" hidden role="dialog" aria-modal="true" aria-label="화면 잠김"></div>
 <div class="view" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="askT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">숨 고르기 3분 하고 끝낼까요?</h2><p style="color:var(--soft);margin:0 0 16px;text-align:left">느린 박자에 맞춰 천천히 페달을 돌리며 마무리하면 몸이 덜 피곤해요. '숨 고르기'에 고른 곡이 나와요.</p><button class="go" id="coolGo" style="width:100%">숨 고르기 3분 하기</button><div class="ctl" style="margin-top:10px"><button id="coolNo">바로 끝내기</button><button id="coolCancel">계속 달리기</button></div></div></div>
 <div class="view" id="delAsk" hidden role="dialog" aria-modal="true" aria-labelledby="delT"><div style="background:var(--card);border:2px solid #ff5a1f;border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="delT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">이 기록을 삭제할까요?</h2><p id="delTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl"><button id="delNo">취소</button><button id="delYes" style="background:#ff5a1f;border-color:#ff5a1f;color:#0b0d0f">삭제</button></div></div></div>
+<div class="view" id="endAsk" hidden role="dialog" aria-modal="true" aria-labelledby="endT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="endT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">라이딩을 끝낼까요?</h2><p id="endTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl"><button id="endNo">계속 달리기</button><button class="go" id="endYes">끝내기</button></div></div></div>
+<div class="view" id="exitAsk" hidden role="dialog" aria-modal="true" aria-labelledby="exitT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="exitT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">앱을 종료할까요?</h2><p id="exitTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl" id="exitBtns"><button id="exitNo">계속 쓰기</button><button class="go" id="exitYes">종료하기</button></div><button id="exitBack" style="width:100%" hidden>다시 쓰기</button></div></div>
 <div class="view" id="view" hidden role="dialog" aria-modal="true"><img id="viewImg" alt="라이딩 중 찍은 사진"><p id="viewTxt"></p><button class="go" id="viewClose">닫기</button></div>
 <div id="toast" hidden role="status" style="position:fixed;left:16px;right:16px;bottom:20px;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:10;text-align:center"></div>
 
@@ -518,7 +520,7 @@ if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}if(((!R.
 function tsub(){return `${R.dest?'출발 후':'전체'} ${fmt(R.all)} · 멈춘 시간 ${fmt(R.all-R.sec)}`}
 function finish(){if(R.done)return;
 if(!R.demo&&!R.paused&&R.gap&&R.fix&&Date.now()-R.fix>10000&&R.settled!==2){if(R.settled)return;R.settled=1;const me=R,end=()=>{if(R!==me||me.done)return;me.settled=2;finish()};note('화면이 꺼져 있던 동안의 거리를 확인하고 끝낼게요…');navigator.geolocation.getCurrentPosition(p=>{if(R===me&&!me.done)gps(p,true);end()},end,{enableHighAccuracy:true,maximumAge:0,timeout:8000});return}
-clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
+$('endAsk').hidden=true;clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
 if(!R.arrived)speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
 const ride=rideOf(Date.now()),date=ride.date;
 hist.unshift({date,demo:!!R.demo,km:R.km,sec:R.sec,all:R.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}
@@ -546,13 +548,15 @@ map.fitBounds(line.getBounds(),{padding:[28,28]});setTimeout(()=>map&&map.invali
 function openShot(i){const p=shown.photos[i];$('viewImg').src=purl(p);$('viewTxt').textContent=`${p.km.toFixed(2)}km 지점 · ${fmt(p.sec)}`;$('view').hidden=false;$('viewClose').focus()}
 $('card').addEventListener('click',e=>{const b=e.target.closest('button[data-shot]');if(b)openShot(+b.dataset.shot)});
 $('viewClose').onclick=()=>{$('view').hidden=true};
-addEventListener('keydown',e=>{if(e.key==='Escape')$('view').hidden=$('delAsk').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!backW)$('view').hidden=$('delAsk').hidden=$('endAsk').hidden=true});
 $('camBtn').onclick=()=>{if(!R)return;if(!R.demo&&!R.paused&&R.spd>6){note('안전을 위해 자전거를 멈춘 뒤에 찍어 주세요.');return}$('camFile').click()};
 $('camFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f||!R)return;R.photos.push({blob:f,at:R.pts.at(-1)||null,km:R.km,sec:R.sec});$('camTxt').textContent=`사진 ${R.photos.length}장 · 더 찍기`;note(`${R.km.toFixed(2)}km 지점에 사진을 남겼어요.`)};
 
 $('startBtn').onclick=start;
 $('pauseBtn').onclick=()=>{R.paused=!R.paused;pubMe();$('pauseBtn').textContent=R.paused?'다시 달리기':'잠시 멈춤';if(R.paused){stopMusic();speak('잠깐 쉬어 갈게요.')}else{beat(R.phase);if(useSong&&!muted)player.play().catch(blocked);speak('자, 다시 출발해요~!')}};
-$('stopBtn').onclick=()=>{if(R&&R.open&&!R.coolEnd&&!R.done){$('ask').hidden=false;$('coolGo').focus()}else finish()};
+$('stopBtn').onclick=()=>{if(R&&R.open&&!R.coolEnd&&!R.done){$('ask').hidden=false;$('coolGo').focus()}else if(R&&!R.done){$('endTxt').textContent=`지금까지 ${R.km.toFixed(2)}km · ${fmt(R.sec)} 달렸어요. 끝내면 기록이 저장돼요.`;$('endAsk').hidden=false;$('endNo').focus()}};
+$('endNo').onclick=()=>{$('endAsk').hidden=true};
+$('endYes').onclick=()=>{$('endAsk').hidden=true;finish()};
 $('coolGo').onclick=()=>{$('ask').hidden=true;if(!R||R.done)return;if(R.paused)$('pauseBtn').click();R.coolEnd=R.sec+180;R.seg[2]=[R.sec,R.coolEnd];
 $('track').insertAdjacentHTML('beforeend','<i><b></b></i>');$('stopBtn').textContent='바로 끝내기';tick()};
 $('coolNo').onclick=()=>{$('ask').hidden=true;finish()};
@@ -566,6 +570,26 @@ try{await tx('readwrite',s=>s.delete(r.id),'rides');rides=rides.filter(x=>x.id!=
 const k=hist.findIndex(h=>h.date===r.date&&h.km===r.km&&h.sec===r.sec);if(k>=0){hist.splice(k,1);try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}}
 shown=null;drawHist();$('againBtn').click();note('기록을 삭제했어요.')}catch(e){note('기록을 삭제하지 못했어요. 다시 해 주세요.')}
 $('delAsk').hidden=true;$('delYes').disabled=false};
+/* ---- 앱 종료 확인: 뒤로 가기를 받아서 한 번 더 물어봄 ---- */
+let backW=null,exiting=false;
+function armBack(){if(!$('exitAsk').hidden)return;if(window.CloseWatcher){if(backW)return;try{const w=new CloseWatcher();backW=w;w.onclose=()=>{if(backW===w)backW=null;onBack()}}catch(e){}}
+else if(navigator.userActivation?.hasBeenActive!==false&&history.state!=='guard')history.pushState('guard','')}
+if(!window.CloseWatcher)addEventListener('popstate',()=>{if(history.state!=='guard')onBack()});
+function onBack(){if(!$('lockOv').hidden){setTimeout(armBack,0);return}
+const top=['view','delAsk','endAsk','ask'].find(id=>!$(id).hidden);if(top){$(top).hidden=true;setTimeout(armBack,0);return}
+if(!$('exitAsk').hidden)return;
+$('exitT').textContent='앱을 종료할까요?';$('exitTxt').textContent=R&&!R.done?'지금 라이딩 중이에요. 종료하면 여기까지의 기록을 저장하고 끝내요.':'기록과 곡은 그대로 남아 있어요.';
+$('exitBtns').hidden=false;$('exitBack').hidden=true;$('exitAsk').hidden=false;$('exitNo').focus()}
+const stay=()=>{$('exitAsk').hidden=true;armBack()};
+$('exitNo').onclick=stay;$('exitBack').onclick=stay;
+$('exitYes').onclick=async()=>{if(exiting)return;exiting=true;const nap=ms=>new Promise(r=>setTimeout(r,ms));
+$('exitBtns').hidden=true;$('exitT').textContent='안녕히 가세요!';$('exitTxt').textContent='종료하는 중이에요…';
+try{unlock();const me=R,ride=me&&!me.done;if(ride){finish();for(let i=0;i<100&&!me.done;i++)await nap(100);await Promise.race([tx('readonly',s=>s.count(),'rides').catch(()=>{}),nap(3000)]);try{speechSynthesis.cancel()}catch(e){}await nap(1900)}
+else{stopMusic();try{speechSynthesis.cancel()}catch(e){}await nap(Math.min(2500,Math.max(1200,bell()||0)))}}catch(e){}
+exiting=false;window.close();
+/* 브라우저가 스스로 닫기를 막으면 뒤로 가기 한 번으로 닫게 안내 */
+await nap(400);$('exitTxt').textContent='뒤로 가기를 한 번 더 누르면 앱이 닫혀요.';$('exitBack').hidden=false};
+addEventListener('click',()=>setTimeout(armBack,0),true);armBack();
 $('copyBtn').onclick=()=>{const t=shown?.text||'';navigator.clipboard.writeText(t).then(()=>note('기록을 복사했어요. 메시지에 붙여 넣으면 돼요.')).catch(()=>note(t))};
 /* ---- 날씨 인사 ---- */
 let greetAt=0;
