@@ -167,8 +167,40 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 .note{font-size:calc(13px*var(--fs,1));color:var(--soft);margin:8px 0 0}
 .big{width:100%;font-size:calc(20px*var(--fs,1));min-height:60px;margin-top:8px}
 </style>
+<style>
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 6px}
+.quick button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:6px 8px;border-color:var(--go);color:var(--go);font-weight:800;font-size:calc(16px*var(--fs,1));line-height:1.25;word-break:keep-all}
+.quick svg{width:24px;height:24px;flex:none}
+.quick button[aria-expanded=true]{background:var(--go);color:#0b0d0f}
+.qp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0 16px;word-break:keep-all}
+.qp h3{margin:0 0 10px;font-size:calc(17px*var(--fs,1))}
+.moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.moods button{padding:6px 8px;font-size:calc(15px*var(--fs,1));line-height:1.25;background:var(--bg)}
+.moods button[aria-pressed=true]{border-color:var(--go);color:var(--go)}
+.mline{margin:14px 0 0;font-weight:600;font-size:calc(17px*var(--fs,1));line-height:1.6}
+.mact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.mact button{padding:6px 8px;font-size:calc(14px*var(--fs,1));line-height:1.25}
+.wtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.wtop b{font:italic 800 calc(44px*min(var(--fs,1),1.1))/1.05 var(--num);color:var(--go)}
+.wtop span{font-size:calc(17px*var(--fs,1));font-weight:800}
+.wadv{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px solid var(--go);font-weight:600;font-size:calc(16px*var(--fs,1));line-height:1.5}
+.wadv.bad{border-color:var(--hot)}
+.wrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:12px 0 0;font-size:calc(15px*var(--fs,1))}
+.wrow dt{color:var(--soft);white-space:nowrap}.wrow dd{margin:0;text-align:right}
+#wxAgain{width:100%;margin-top:12px;font-size:calc(14px*var(--fs,1))}
+</style>
 <section id="setup" class="wrap">
   <div class="hello" id="hello"></div>
+  <div class="quick">
+    <button id="mindBtn" aria-expanded="false" aria-controls="mindBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.8A4.8 4.8 0 0 1 12 6.600A4.800 4.800 0 0 1 21 8.800C21 12 19 15.500 12 20.500Z"/></svg><span>마음코칭</span></button>
+    <button id="wxBtn" aria-expanded="false" aria-controls="wxBox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v1.500M2.500 9H4M4 5l1 1M12 5l-1 1M5.500 11.500A3.200 3.200 0 1 1 10.500 8"/><path d="M8.500 20h9a3.700 3.700 0 0 0 .4-7.400A5.200 5.200 0 0 0 8 13.500 3.300 3.300 0 0 0 8.500 20Z"/></svg><span>날씨확인</span></button>
+  </div>
+  <div class="qp" id="mindBox" hidden>
+    <h3>지금 기분이 어때요?</h3>
+    <div class="moods" id="moods"></div>
+    <div id="mindOut" aria-live="polite"></div>
+  </div>
+  <div class="qp" id="wxBox" aria-live="polite" hidden></div>
   <div class="lib crew" id="crewBox">
     <h3>함께 달리기</h3>
     <p class="note" style="margin:0">같은 크루 코드를 넣은 친구끼리 지금 달리는 중인지 보고, 응원을 보낼 수 있어요. 위치는 보내지 않아요.</p>
@@ -644,6 +676,74 @@ const w=await getWeather(await getPos(me.demo));if(R!==me||me.done)return;
 if(w){const k=wxKind(w);line=pickLine(k);const t=Math.round(+w.temperature_2m);if(isFinite(t))extra=` 지금 기온은 ${t<0?`영하 ${-t}`:t}도예요.`;me.wx={k,name:WXNAME[k],t}}else line=pickLine(slot());
 const wait=greetAt-Date.now();if(wait>0)await new Promise(r=>setTimeout(r,wait));if(R!==me||me.done)return;
 me.greetWait=false;const cue=(me.phase===0||me.phase<0)?' 천천히 몸부터 풀어요. 페달은 박자에 맞춰 가볍게 돌려 주세요.':'';const dg=me.dest?` 오늘 목적지는 ${me.dest.name}${josa(me.dest.name,'이에요','예요')}.${me.d0?` 직선거리로 약 ${me.d0.toFixed(1)}킬로미터예요.`:''}`:'';speak(line+extra+dg+cue+(introText?' '+introText:''));introText=''}
+
+/* ---- 마음코칭 ---- */
+const MOODS=[
+{k:'good',label:'😊 기분 좋아요',say:['그 좋은 기분, 페달에 실어 볼까요? {n}오늘 바람은 더 시원할 거예요!','{n}웃는 얼굴로 출발하면 길도 가벼워져요. 신나게 달려 봐요!','좋은 날이네요! {n}지금 이 기분을 오래 기억하게 즐겁게 다녀와요.']},
+{k:'soso',label:'😐 그저 그래요',say:['{n}그런 날도 있죠. 딱 5분만 천천히 돌려 봐요. 그다음은 그때 정해도 괜찮아요.','특별하지 않은 날도 좋아요. {n}좋아하는 곡 하나 틀고 가볍게 움직여 볼까요?','{n}밖에 나가 바람만 쐬어도 충분해요. 천천히 시작해 봐요.']},
+{k:'tired',label:'😮‍💨 지쳤어요',say:['{n}오늘까지 정말 애썼어요. 오늘은 기록 말고, 쉬엄쉬엄 가도 돼요.','지친 날엔 천천히가 정답이에요. {n}몸이 무거우면 쉬는 것도 좋은 운동이에요.','{n}잘하지 않아도 괜찮아요. 짧게 한 바퀴, 아니면 푹 쉬기. 둘 다 좋아요.']},
+{k:'stress',label:'😤 답답해요',say:['{n}어깨에 힘을 툭 빼고, 크게 숨 한 번 내쉬어 봐요. 답답한 마음은 길 위에 조금씩 내려놓고 와요.','속이 꽉 막힌 날이군요. {n}넓은 길에서 바람 맞으며 천천히 풀어 봐요.','{n}화가 날 만한 일이 있었나 봐요. 숨부터 고르고, 마음이 가라앉으면 출발해요.']},
+{k:'worry',label:'😟 걱정돼요',say:['{n}걱정은 잠깐 여기 두고 가요. 지금은 숨소리와 페달에만 마음을 모아 봐요.','한꺼번에 다 해내지 않아도 돼요. {n}페달도 한 번에 한 바퀴씩이니까요.','{n}마음이 바쁠수록 천천히요. 들이쉬고, 내쉬고. 지금 이만큼도 잘하고 있어요.']},
+{k:'sad',label:'😢 속상해요',more:'힘든 마음이 오래가면 혼자 견디지 말고, 가까운 사람이나 전문가에게 이야기해 보세요.',say:['{n}많이 속상했겠어요. 억지로 힘내지 않아도 괜찮아요. 오늘은 마음 가는 만큼만 해요.','{n}그런 마음이 드는 날도 있어요. 천천히 바람 쐬면서 나를 좀 다독여 줘요.','속상한 마음을 알아차린 것도 잘한 일이에요. {n}서두르지 말고, 내 속도로 가요.']}];
+let mood='',mlast={},mtext='';
+const quick=[['mindBtn','mindBox'],['wxBtn','wxBox']];
+function quickOpen(id){quick.forEach(([b,x])=>{const on=x===id;$(x).hidden=!on;$(b).setAttribute('aria-expanded',on)})}
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+function drawMoods(){$('moods').innerHTML=MOODS.map(m=>`<button data-m="${m.k}" aria-pressed="${m.k===mood}">${m.label}</button>`).join('')}
+function sayMood(){const m=MOODS.find(x=>x.k===mood);if(!m)return;let i=Math.floor(Math.random()*m.say.length);if(i===mlast[mood])i=(i+1)%m.say.length;mlast[mood]=i;
+mtext=m.say[i].replace('{n}',uname?`${uname}님, `:'');
+$('mindOut').innerHTML=`<p class="mline">${esc(mtext)}</p>${m.more?`<p class="note">${m.more}</p>`:''}<div class="mact"><button data-a="re">▶ 다시 듣기</button><button data-a="next">다른 한마디</button></div>`;speak(mtext)}
+$('mindBtn').onclick=()=>{if($('mindBox').hidden){quickOpen('mindBox');return}hush();quickOpen('')};
+$('moods').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;mood=b.dataset.m;$('moods').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));sayMood()};
+$('mindOut').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='re')speak(mtext);else sayMood()};
+drawMoods();
+
+/* ---- 날씨확인 ---- */
+const isSnow=c=>(c>=71&&c<=77)||c===85||c===86,isRain=c=>(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95;
+const skyName=(c,day)=>c>=95?'⛈️ 천둥번개':isSnow(c)?'🌨️ 눈':isRain(c)?'🌧️ 비':c===45||c===48?'🌫️ 안개':c===3?'☁️ 흐림':c===2?'⛅ 구름 조금':day===0?'🌙 맑은 밤':'☀️ 맑음';
+const dustLv=(v,a)=>v<=a[0]?0:v<=a[1]?1:v<=a[2]?2:3,DUST=['좋음','보통','나쁨','매우 나쁨'];
+const hourTxt=t=>{const h=+t.slice(11,13);return `${h<12?'오전':'오후'} ${h%12||12}시`};
+async function getJson(u){const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),8000);try{const r=await fetch(u,{signal:ctl.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(to)}}
+/* 위치 허용을 누를 시간을 넉넉히 줘요. 못 찾으면 지난번 위치를 써요 */
+const wxPos=()=>new Promise(res=>{let end=false;const fin=(v,old)=>{if(!end){end=true;res({v,old})}};const old=()=>fin(lastPos(),true);if(!navigator.geolocation){old();return}setTimeout(old,15000);
+try{navigator.geolocation.getCurrentPosition(p=>{const v=[+p.coords.latitude.toFixed(2),+p.coords.longitude.toFixed(2)];try{localStorage.setItem('ride-coach-pos',JSON.stringify(v))}catch(e){}fin(v,false)},old,{enableHighAccuracy:false,timeout:10000,maximumAge:600000})}catch(e){old()}});
+function rideTip(w,wet,dust){const c=+w.weather_code,t=+w.temperature_2m,ws=+w.wind_speed_10m;
+if(c>=95)return [1,'천둥번개가 쳐요. 오늘 라이딩은 쉬어 가요.'];
+if(isSnow(c))return [1,'눈이 와서 길이 미끄러워요. 오늘은 쉬는 게 좋겠어요.'];
+if(isRain(c))return [1,t<=2?'비가 얼어 길이 미끄러울 수 있어요. 오늘은 쉬는 게 좋겠어요.':'비가 와서 길이 미끄러워요. 그친 뒤에 타는 게 좋겠어요.'];
+if(ws>=10)return [1,'바람이 아주 세요. 자전거가 흔들릴 수 있으니 다음에 타요.'];
+if(dust===3)return [1,'미세먼지가 매우 나빠요. 오늘은 실내 운동이 좋겠어요.'];
+if(t>=33)return [1,'너무 더워요. 한낮을 피해 시원할 때 타요.'];
+if(t<=-10)return [1,'너무 추워요. 오늘은 실내 운동이 좋겠어요.'];
+if(c===45||c===48)return [1,'안개로 앞이 잘 안 보여요. 걷힌 뒤에 타거나 불빛을 꼭 켜 주세요.'];
+if(dust===2)return [1,'미세먼지가 나빠요. 짧고 가볍게 타고, 마스크를 챙겨요.'];
+if(wet)return [1,`${wet} 소식이 있어요. 그 전에 짧게 다녀와요.`];
+if(ws>=7)return [0,'탈 수는 있지만 바람이 세요. 핸들을 꽉 잡고 천천히 가요.'];
+if(t<=0)return [0,'탈 수 있지만 얼어 있는 길을 조심해요. 장갑도 꼭 챙겨요.'];
+if(t<8)return [0,'쌀쌀하지만 탈 만해요. 따뜻하게 입고 몸을 충분히 풀어요.'];
+if(t>=28)return [0,'더운 날이에요. 물을 챙기고 쉬엄쉬엄 타요.'];
+return [0,w.is_day===0?'라이딩하기 좋은 밤이에요! 앞뒤 불빛을 꼭 켜요.':'라이딩하기 딱 좋은 날씨예요!']}
+let wxRun=0;
+const wxFail=m=>{$('wxBox').innerHTML=`<p style="margin:0">${m}</p><button id="wxAgain">다시 확인하기</button>`};
+async function showWx(){const my=++wxRun;$('wxBox').innerHTML='<p style="margin:0">날씨를 확인하고 있어요…</p>';
+const {v,old}=await wxPos();if(my!==wxRun)return;
+if(!v){wxFail('위치를 알 수 없어요. 휴대폰의 위치를 켜고, 이 앱의 위치 권한을 허용해 주세요.');return}
+const q=`latitude=${v[0]}&longitude=${v[1]}&timezone=auto`;
+const [f,a]=await Promise.all([getJson(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=precipitation_probability,precipitation,weather_code&forecast_hours=7&wind_speed_unit=ms`),getJson(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm10,pm2_5`)]);
+if(my!==wxRun)return;if(!f||!f.current){wxFail('날씨를 가져오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');return}
+const w=f.current,c=+w.weather_code,h=f.hourly,deg=x=>{const r=Math.round(+x);return r===0?0:r};
+let rain='정보를 가져오지 못했어요',wet='';
+if(h&&h.time){const pr=i=>+((h.precipitation_probability||[])[i]||0),am=i=>+((h.precipitation||[])[i]||0);const idx=h.time.map((_,i)=>i).slice(1);const hit=idx.find(i=>pr(i)>=50||am(i)>=.1);const mx=Math.max(0,...idx.map(pr));
+const now=isRain(c)||isSnow(c);
+if(now){const dry=idx.find(i=>pr(i)<50&&am(i)<.1);rain=dry?`${hourTxt(h.time[dry])}쯤 그칠 수 있어요`:'6시간 안에는 계속 올 수 있어요'}
+else if(hit){wet=`${hourTxt(h.time[hit])}쯤 ${isSnow(+h.weather_code[hit])?'눈':'비'}`;rain=`${wet} (확률 ${pr(hit)}%)`}
+else rain=`6시간 안에 소식 없어요 (최고 ${mx}%)`}
+let dust=-1,dt='정보를 가져오지 못했어요';const ac=a&&a.current;
+if(ac&&ac.pm10!=null&&ac.pm2_5!=null){const d1=dustLv(Math.round(ac.pm10),[30,80,150]),d2=dustLv(Math.round(ac.pm2_5),[15,35,75]);dust=Math.max(d1,d2);dt=`미세 ${DUST[d1]} (${Math.round(ac.pm10)})<br>초미세 ${DUST[d2]} (${Math.round(ac.pm2_5)})`}
+const [bad,tip]=rideTip(w,wet,dust);
+$('wxBox').innerHTML=`<div class="wtop"><b>${deg(w.temperature_2m)}°</b><span>${skyName(c,w.is_day)}</span></div><p class="wadv${bad?' bad':''}">${tip}</p><dl class="wrow"><dt>체감 온도</dt><dd>${deg(w.apparent_temperature)}°</dd><dt>바람</dt><dd>초속 ${(+w.wind_speed_10m).toFixed(1)}m</dd><dt>비·눈</dt><dd>${rain}</dd><dt>먼지</dt><dd>${dt}</dd></dl><p class="note">${old?'지난번 위치 기준이에요. ':''}예보 값이라 실제와 다를 수 있어요. 자료: Open-Meteo</p><button id="wxAgain">다시 확인하기</button>`}
+$('wxBtn').onclick=()=>{if($('wxBox').hidden){hush();quickOpen('wxBox');showWx()}else{wxRun++;quickOpen('')}};
+$('wxBox').onclick=e=>{if(e.target.id==='wxAgain')showWx()};
 
 /* ---- 목적지까지 ---- */
 let dest=null,favs=[];try{dest=JSON.parse(localStorage.getItem('ride-coach-dest'))}catch(e){}try{favs=JSON.parse(localStorage.getItem('ride-coach-favs'))||[]}catch(e){}
