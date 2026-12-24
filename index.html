@@ -187,7 +187,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 .wadv.bad{border-color:var(--hot)}
 .wrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:12px 0 0;font-size:calc(15px*var(--fs,1))}
 .wrow dt{color:var(--soft);white-space:nowrap}.wrow dd{margin:0;text-align:right}
-#wxAgain{width:100%;margin-top:12px;font-size:calc(14px*var(--fs,1))}
+#wxBox>#wxAgain{width:100%;margin-top:12px;font-size:calc(14px*var(--fs,1))}
 </style>
 <section id="setup" class="wrap">
   <div class="hello" id="hello"></div>
@@ -377,7 +377,17 @@ if(!TONES[tone])tone='bright';
 const vscore=v=>{const n=(v.name+' '+v.voiceURI).toLowerCase();let s=0;if(/natural|neural|premium|enhanced|향상|프리미엄|wavenet/.test(n))s+=50;if(/google/.test(n))s+=30;if(/yuna|유나|sunhi|선희|siri/.test(n))s+=20;if(/compact|espeak/.test(n))s-=40;if(v.localService===false)s+=5;return s};
 const kvoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)).sort((a,b)=>vscore(b)-vscore(a))}catch(e){return []}};
 const curVoice=()=>{const vs=kvoices();return vs.find(v=>v.voiceURI===vpick)||vs[0]||null};
-const web=(t,done)=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const v=curVoice();if(v)u.voice=v;u.rate=TONES[tone].rate;u.pitch=TONES[tone].pitch;if(done){u.onend=done;u.onerror=done}speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){done&&done()}};
+/* 앞 소리를 끊자마자 말하면 휴대폰이 새 말을 삼킬 수 있어 잠깐 쉬고, 고른 목소리가 안 나오면 기본 목소리로 다시 말해요 */
+let webNo=0,webU=null,webCut=0;
+const web=(t,done)=>{const my=++webNo,fin=()=>{done&&done()};const ss=window.speechSynthesis;
+if(!ss||!window.SpeechSynthesisUtterance){note('이 화면에서는 목소리가 나오지 않아요. 크롬에서 앱 주소로 열어 주세요.');fin();return}
+const go=basic=>{if(my!==webNo){fin();return}let began=false,over=false,w=0;
+const retry=()=>{if(over)return;over=true;clearTimeout(w);if(my!==webNo){fin();return}if(!basic){webCut=Date.now();try{ss.cancel()}catch(e){}setTimeout(()=>go(true),150)}else{note('목소리가 나오지 않아요. 미디어 음량과 휴대폰의 음성(TTS) 설정을 확인해 주세요.');fin()}};
+try{const u=webU=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const v=basic?null:curVoice();if(v)u.voice=v;u.rate=TONES[tone].rate;u.pitch=TONES[tone].pitch;
+u.onstart=()=>{began=true;clearTimeout(w)};u.onend=()=>{if(over)return;over=true;clearTimeout(w);fin()};
+u.onerror=()=>{if(over)return;if(began||my!==webNo){over=true;clearTimeout(w);fin()}else retry()};
+ss.resume();ss.speak(u);w=setTimeout(()=>{if(!began)retry()},4000)}catch(e){retry()}};
+try{if(ss.speaking||ss.pending){webCut=Date.now();ss.cancel()}}catch(e){}const gap=150-(Date.now()-webCut);if(gap>0)setTimeout(()=>go(false),gap);else go(false)};
 function drawVoice(){const vs=kvoices();const sel=$('voiceSel');if(!sel)return;const cur=curVoice();
 sel.innerHTML=vs.length?vs.map((v,i)=>`<option value="${esc(v.voiceURI)}"${cur&&v.voiceURI===cur.voiceURI?' selected':''}>${esc(v.name.replace(/^Microsoft |^Google /,''))}${i===0?' (추천)':''}</option>`).join(''):'<option value="">휴대폰 기본 음성</option>';
 $('toneSel').innerHTML=Object.entries(TONES).map(([k,t])=>`<option value="${k}"${k===tone?' selected':''}>${t.label}</option>`).join('');
@@ -505,7 +515,7 @@ keepOn();holdLive();
 if(!demo){if(!navigator.geolocation){noGps('이 화면에서는 위치를 쓸 수 없어 기록할 수 없어요.');return}watchGps()}
 timer=setInterval(tick,1000);tick();setTimeout(liveInit,50)}
 /* 위치를 못 쓰면 가상 기록을 만들지 않고 출발을 취소함 */
-function noGps(m){if(!R||R.done)return;R.done=true;clearInterval(timer);if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}clearMe();stopMusic();try{speechSynthesis.cancel()}catch(e){}try{lock?.release()}catch(e){}dropDraft();$('ask').hidden=true;$('ride').hidden=true;$('setup').hidden=false;note(m)}
+function noGps(m){if(!R||R.done)return;R.done=true;clearInterval(timer);if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}clearMe();stopMusic();try{webNo++;webCut=Date.now();speechSynthesis.cancel()}catch(e){}try{lock?.release()}catch(e){}dropDraft();$('ask').hidden=true;$('ride').hidden=true;$('setup').hidden=false;note(m)}
 /* ---- 화면이 꺼져도 이어가기 ---- */
 function watchGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(p=>gps(p),gpsErr,{enableHighAccuracy:true,maximumAge:0})}
 /* 실제로 달리던 기록은 신호가 끊겨도 시연 모드로 바꾸지 않음 */
@@ -616,8 +626,8 @@ const stay=()=>{$('exitAsk').hidden=true;armBack()};
 $('exitNo').onclick=stay;$('exitBack').onclick=stay;
 $('exitYes').onclick=async()=>{if(exiting)return;exiting=true;const nap=ms=>new Promise(r=>setTimeout(r,ms));
 $('exitBtns').hidden=true;$('exitT').textContent='안녕히 가세요!';$('exitTxt').textContent='종료하는 중이에요…';
-try{unlock();const me=R,ride=me&&!me.done;if(ride){finish();for(let i=0;i<100&&!me.done;i++)await nap(100);await Promise.race([tx('readonly',s=>s.count(),'rides').catch(()=>{}),nap(3000)]);try{speechSynthesis.cancel()}catch(e){}await nap(1900)}
-else{stopMusic();try{speechSynthesis.cancel()}catch(e){}await nap(Math.min(2500,Math.max(1200,bell()||0)))}}catch(e){}
+try{unlock();const me=R,ride=me&&!me.done;if(ride){finish();for(let i=0;i<100&&!me.done;i++)await nap(100);await Promise.race([tx('readonly',s=>s.count(),'rides').catch(()=>{}),nap(3000)]);try{webNo++;webCut=Date.now();speechSynthesis.cancel()}catch(e){}await nap(1900)}
+else{stopMusic();try{webNo++;webCut=Date.now();speechSynthesis.cancel()}catch(e){}await nap(Math.min(2500,Math.max(1200,bell()||0)))}}catch(e){}
 exiting=false;window.close();
 /* 브라우저가 스스로 닫기를 막으면 뒤로 가기 한 번으로 닫게 안내 */
 await nap(400);$('exitTxt').textContent='뒤로 가기를 한 번 더 누르면 앱이 닫혀요.';$('exitBack').hidden=false};
@@ -688,7 +698,7 @@ const MOODS=[
 let mood='',mlast={},mtext='';
 const quick=[['mindBtn','mindBox'],['wxBtn','wxBox']];
 function quickOpen(id){quick.forEach(([b,x])=>{const on=x===id;$(x).hidden=!on;$(b).setAttribute('aria-expanded',on)})}
-const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+const hush=()=>{try{webNo++;webCut=Date.now();speechSynthesis.cancel()}catch(e){}};
 function drawMoods(){$('moods').innerHTML=MOODS.map(m=>`<button data-m="${m.k}" aria-pressed="${m.k===mood}">${m.label}</button>`).join('')}
 function sayMood(){const m=MOODS.find(x=>x.k===mood);if(!m)return;let i=Math.floor(Math.random()*m.say.length);if(i===mlast[mood])i=(i+1)%m.say.length;mlast[mood]=i;
 mtext=m.say[i].replace('{n}',uname?`${uname}님, `:'');
@@ -723,9 +733,10 @@ if(t<=0)return [0,'탈 수 있지만 얼어 있는 길을 조심해요. 장갑�
 if(t<8)return [0,'쌀쌀하지만 탈 만해요. 따뜻하게 입고 몸을 충분히 풀어요.'];
 if(t>=28)return [0,'더운 날이에요. 물을 챙기고 쉬엄쉬엄 타요.'];
 return [0,w.is_day===0?'라이딩하기 좋은 밤이에요! 앞뒤 불빛을 꼭 켜요.':'라이딩하기 딱 좋은 날씨예요!']}
-let wxRun=0;
-const wxFail=m=>{$('wxBox').innerHTML=`<p style="margin:0">${m}</p><button id="wxAgain">다시 확인하기</button>`};
-async function showWx(){const my=++wxRun;$('wxBox').innerHTML='<p style="margin:0">날씨를 확인하고 있어요…</p>';
+let wxRun=0,wxSay='';
+const wxTalk=()=>{if(wxSay&&!$('wxBox').hidden&&!$('setup').hidden)speak(wxSay)};
+const wxFail=m=>{wxSay=m;wxTalk();$('wxBox').innerHTML=`<p style="margin:0">${m}</p><button id="wxAgain">다시 확인하기</button>`};
+async function showWx(){const my=++wxRun;wxSay='';speak('날씨를 확인할게요.');$('wxBox').innerHTML='<p style="margin:0">날씨를 확인하고 있어요…</p>';
 const {v,old}=await wxPos();if(my!==wxRun)return;
 if(!v){wxFail('위치를 알 수 없어요. 휴대폰의 위치를 켜고, 이 앱의 위치 권한을 허용해 주세요.');return}
 const q=`latitude=${v[0]}&longitude=${v[1]}&timezone=auto`;
@@ -741,9 +752,12 @@ else rain=`6시간 안에 소식 없어요 (최고 ${mx}%)`}
 let dust=-1,dt='정보를 가져오지 못했어요';const ac=a&&a.current;
 if(ac&&ac.pm10!=null&&ac.pm2_5!=null){const d1=dustLv(Math.round(ac.pm10),[30,80,150]),d2=dustLv(Math.round(ac.pm2_5),[15,35,75]);dust=Math.max(d1,d2);dt=`미세 ${DUST[d1]} (${Math.round(ac.pm10)})<br>초미세 ${DUST[d2]} (${Math.round(ac.pm2_5)})`}
 const [bad,tip]=rideTip(w,wet,dust);
-$('wxBox').innerHTML=`<div class="wtop"><b>${deg(w.temperature_2m)}°</b><span>${skyName(c,w.is_day)}</span></div><p class="wadv${bad?' bad':''}">${tip}</p><dl class="wrow"><dt>체감 온도</dt><dd>${deg(w.apparent_temperature)}°</dd><dt>바람</dt><dd>초속 ${(+w.wind_speed_10m).toFixed(1)}m</dd><dt>비·눈</dt><dd>${rain}</dd><dt>먼지</dt><dd>${dt}</dd></dl><p class="note">${old?'지난번 위치 기준이에요. ':''}예보 값이라 실제와 다를 수 있어요. 자료: Open-Meteo</p><button id="wxAgain">다시 확인하기</button>`}
-$('wxBtn').onclick=()=>{if($('wxBox').hidden){hush();quickOpen('wxBox');showWx()}else{wxRun++;quickOpen('')}};
-$('wxBox').onclick=e=>{if(e.target.id==='wxAgain')showWx()};
+$('wxBox').innerHTML=`<div class="wtop"><b>${deg(w.temperature_2m)}°</b><span>${skyName(c,w.is_day)}</span></div><p class="wadv${bad?' bad':''}">${tip}</p><dl class="wrow"><dt>체감 온도</dt><dd>${deg(w.apparent_temperature)}°</dd><dt>바람</dt><dd>초속 ${(+w.wind_speed_10m).toFixed(1)}m</dd><dt>비·눈</dt><dd>${rain}</dd><dt>먼지</dt><dd>${dt}</dd></dl><p class="note">${old?'지난번 위치 기준이에요. ':''}예보 값이라 실제와 다를 수 있어요. 자료: Open-Meteo</p><div class="mact"><button id="wxTalk">▶ 다시 듣기</button><button id="wxAgain">다시 확인하기</button></div>`;
+const t=deg(w.temperature_2m),sky=c>=95?'천둥번개가 쳐요':isSnow(c)?'눈이 와요':isRain(c)?'비가 와요':c===45||c===48?'안개가 꼈어요':c===3?'하늘은 흐려요':c===2?'구름이 조금 있어요':'하늘은 맑아요';
+const rs=rain.includes('못했')||tip.includes('소식')?'':wet?`${wet} 소식이 있어요. `:isRain(c)||isSnow(c)?`${rain}. `:'6시간 안에는 비나 눈 소식이 없어요. ';
+wxSay=`지금 기온은 ${t<0?`영하 ${-t}`:t}도, ${sky}. ${rs}${dust>=0&&!tip.startsWith('미세')?`먼지는 ${DUST[dust]}이에요. `:''}${tip}`;wxTalk()}
+$('wxBtn').onclick=()=>{if($('wxBox').hidden){hush();quickOpen('wxBox');showWx()}else{wxRun++;hush();quickOpen('')}};
+$('wxBox').onclick=e=>{if(e.target.id==='wxAgain')showWx();if(e.target.id==='wxTalk')wxTalk()};
 
 /* ---- 목적지까지 ---- */
 let dest=null,favs=[];try{dest=JSON.parse(localStorage.getItem('ride-coach-dest'))}catch(e){}try{favs=JSON.parse(localStorage.getItem('ride-coach-favs'))||[]}catch(e){}
