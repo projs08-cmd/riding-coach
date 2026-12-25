@@ -189,6 +189,43 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 .wrow dt{color:var(--soft);white-space:nowrap}.wrow dd{margin:0;text-align:right}
 #wxBox>#wxAgain{width:100%;margin-top:12px;font-size:calc(14px*var(--fs,1))}
 </style>
+<style>
+.pwRow{display:flex;gap:8px;margin-top:8px}
+.pwRow input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:calc(16px*var(--fs,1));padding:0 12px}
+.pwRow button{flex:none;padding:0 14px;font-size:calc(14px*var(--fs,1))}
+.rbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.rbtns button{padding:6px 8px;line-height:1.25;font-size:calc(16px*var(--fs,1));word-break:keep-all}
+.room{border-top:1px solid var(--line);padding:12px 0;word-break:keep-all}
+.room .rh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.room .rh b{display:block;font-size:calc(16px*var(--fs,1));line-height:1.35;overflow-wrap:anywhere}
+.room .rh small{color:var(--soft);font-size:calc(13px*var(--fs,1))}
+.room .rh button{min-height:44px;padding:0 14px;font-size:calc(14px*var(--fs,1))}
+.room button:disabled{opacity:.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:calc(13px*var(--fs,1));color:var(--soft)}
+.tags span.k{border-color:var(--go);color:var(--go)}
+.rm2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rm2 b{display:block;font-size:calc(16px*var(--fs,1));overflow-wrap:anywhere}
+.rm2 small{display:block;color:var(--soft);font-size:calc(13px*var(--fs,1))}
+.rm2 .v{display:block;text-align:right;font:italic 800 calc(24px*min(var(--fs,1),1.1))/1.1 var(--num);color:var(--go);white-space:nowrap}
+.rm2 button{min-height:44px;padding:0 12px;font-size:calc(14px*var(--fs,1));border-color:var(--hot);color:var(--hot)}
+#roomMake{padding-top:14px;padding-bottom:40px}#roomIn>b{display:block;margin-top:8px}
+.mkHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.mkHead h2{margin:0}.mkHead button{flex:none}
+.fld{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;word-break:keep-all}
+.fld h3{margin:0 0 10px;font-size:calc(17px*var(--fs,1))}
+.fld h4{margin:14px 0 8px;font-size:calc(15px*var(--fs,1));color:var(--soft);font-weight:600}
+.fld h3+h4{margin-top:0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button{padding:6px 4px;font-size:calc(15px*var(--fs,1));line-height:1.25;background:var(--bg)}
+.seg button[aria-pressed=true]{border-color:var(--go);background:var(--go);color:#0b0d0f;font-weight:800}
+.seg button small{display:block;font-size:calc(12px*var(--fs,1));font-weight:600;opacity:.75}
+.stepper{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center;text-align:center}
+.stepper button{padding:0;font-size:24px;min-height:52px;background:var(--bg)}
+.stepper button:disabled{opacity:.35}
+.stepper b{font:italic 800 calc(34px*min(var(--fs,1),1.1))/1 var(--num);color:var(--go)}
+</style>
 <section id="setup" class="wrap">
   <div class="hello" id="hello"></div>
   <div class="quick">
@@ -201,6 +238,15 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
     <div id="mindOut" aria-live="polite"></div>
   </div>
   <div class="qp" id="wxBox" aria-live="polite" hidden></div>
+  <div class="lib" id="roomBox">
+    <h3>함께 라이딩 방</h3>
+    <div id="roomIdle">
+      <p class="note" style="margin:0">방을 만들거나 들어가면 서로의 거리·시간·평균 속도가 보여요. 위치는 보내지 않아요.</p>
+      <div class="rbtns"><button class="go" id="roomNew">방 만들기</button><button id="roomFind" aria-expanded="false" aria-controls="roomFound">방 찾기</button></div>
+      <div id="roomFound" hidden><p class="cstat" id="roomStat" aria-live="polite" style="margin:12px 0 8px"></p><div id="roomRows"></div></div>
+    </div>
+    <div id="roomIn" hidden></div>
+  </div>
   <div class="lib crew" id="crewBox">
     <h3>함께 달리기</h3>
     <p class="note" style="margin:0">같은 크루 코드를 넣은 친구끼리 지금 달리는 중인지 보고, 응원을 보낼 수 있어요. 위치는 보내지 않아요.</p>
@@ -271,6 +317,22 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 .cam svg{width:22px;height:22px;flex:none}
 .cam[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
 </style>
+<section id="roomMake" class="wrap" hidden>
+  <div class="mkHead"><h2>방 만들기</h2><button id="mkClose">닫기</button></div>
+  <div class="fld"><h3>공개 설정</h3><div class="seg" data-f="lock"></div>
+    <div id="mkPwBox" hidden><div class="pwRow"><input id="mkPw" type="password" maxlength="20" autocomplete="off" placeholder="비밀번호 4글자 이상" aria-label="방 비밀번호"><button id="mkPwSee" aria-pressed="false">보기</button></div><p class="note">함께 탈 사람에게만 알려 주세요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p></div>
+    <p class="note" id="mkOpenNote">누구나 비밀번호 없이 들어올 수 있어요.</p></div>
+  <div class="fld"><h3 id="mkMaxH">최대 인원 <small style="font-weight:400;color:var(--soft)">(나 포함)</small></h3><div class="stepper" role="group" aria-labelledby="mkMaxH"><button id="mkDn" aria-label="한 명 줄이기">−</button><b id="mkMax" aria-live="polite"></b><button id="mkUp" aria-label="한 명 늘리기">+</button></div></div>
+  <div class="fld"><h3>운동 모드</h3><div class="seg" data-f="mode"></div>
+    <h4 id="mkAmtH"></h4><div class="stepper" role="group" aria-labelledby="mkAmtH"><button id="amDn" aria-label="목표량 줄이기">−</button><b id="mkAmt" aria-live="polite"></b><button id="amUp" aria-label="목표량 늘리기">+</button></div></div>
+  <div class="fld"><h3>운동 목표 <small style="font-weight:400;color:var(--soft)">(평균 속도)</small></h3><div class="seg" data-f="goal"></div></div>
+  <div class="fld"><h3>키워드</h3>
+    <h4>선호 페이스</h4><div class="seg c3" data-f="pace"></div>
+    <h4>선호 연령대 (여러 개 선택)</h4><div class="seg c3" data-f="age"></div>
+    <h4>선호 성별</h4><div class="seg c3" data-f="sex"></div></div>
+  <div class="fld"><h3>선택한 내용</h3><div class="tags" id="mkSum" style="margin:0" aria-live="polite"></div></div>
+  <button class="go big" id="mkGo">생성하기</button>
+</section>
 <section id="ride" class="wrap" hidden>
   <div class="now">
     <div class="k" id="mode"></div>
@@ -298,6 +360,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   <p class="note" style="margin:0 0 10px">달리는 중에는 이어폰 버튼이 더 안전해요. 보통 한 번 누르면 멈춤·재생, 두 번은 다음 곡, 세 번은 이전 곡이에요. (이어폰마다 다를 수 있어요)</p>
   <div style="margin-bottom:10px"><button class="cam" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/></svg><span id="camTxt">사진 찍기</span></button></div>
   <input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+  <div class="lib" id="rideRoom" hidden style="margin:0 0 10px"></div>
   <div class="lib crew" id="rideCrew" hidden style="margin:0 0 10px">
     <h3 id="rideCrewH">함께 달리는 중</h3>
     <div id="rideCrewList"></div>
@@ -338,6 +401,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 <div class="view" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="askT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="askT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">숨 고르기 3분 하고 끝낼까요?</h2><p style="color:var(--soft);margin:0 0 16px;text-align:left">느린 박자에 맞춰 천천히 페달을 돌리며 마무리하면 몸이 덜 피곤해요. '숨 고르기'에 고른 곡이 나와요.</p><button class="go" id="coolGo" style="width:100%">숨 고르기 3분 하기</button><div class="ctl" style="margin-top:10px"><button id="coolNo">바로 끝내기</button><button id="coolCancel">계속 달리기</button></div></div></div>
 <div class="view" id="delAsk" hidden role="dialog" aria-modal="true" aria-labelledby="delT"><div style="background:var(--card);border:2px solid #ff5a1f;border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="delT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">이 기록을 삭제할까요?</h2><p id="delTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl"><button id="delNo">취소</button><button id="delYes" style="background:#ff5a1f;border-color:#ff5a1f;color:#0b0d0f">삭제</button></div></div></div>
 <div class="view" id="endAsk" hidden role="dialog" aria-modal="true" aria-labelledby="endT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="endT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">라이딩을 끝낼까요?</h2><p id="endTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl"><button id="endNo">계속 달리기</button><button class="go" id="endYes">끝내기</button></div></div></div>
+<div class="view" id="roomAsk" hidden role="dialog" aria-modal="true" aria-labelledby="roomAskT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="roomAskT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))"></h2><p id="roomAskTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl"><button id="roomAskNo">취소</button><button class="go" id="roomAskYes"></button></div></div></div>
 <div class="view" id="exitAsk" hidden role="dialog" aria-modal="true" aria-labelledby="exitT"><div style="background:var(--card);border:2px solid var(--go);border-radius:20px;padding:20px;max-width:420px;width:100%"><h2 id="exitT" style="margin:0 0 6px;font-size:calc(22px*var(--fs,1))">앱을 종료할까요?</h2><p id="exitTxt" style="color:var(--soft);margin:0 0 16px;text-align:left"></p><div class="ctl" id="exitBtns"><button id="exitNo">계속 쓰기</button><button class="go" id="exitYes">종료하기</button></div><button id="exitBack" style="width:100%" hidden>다시 쓰기</button></div></div>
 <div class="view" id="view" hidden role="dialog" aria-modal="true"><img id="viewImg" alt="라이딩 중 찍은 사진"><p id="viewTxt"></p><button class="go" id="viewClose">닫기</button></div>
 <div id="toast" hidden role="status" style="position:fixed;left:16px;right:16px;bottom:20px;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:10;text-align:center"></div>
@@ -590,7 +654,7 @@ map.fitBounds(line.getBounds(),{padding:[28,28]});setTimeout(()=>map&&map.invali
 function openShot(i){const p=shown.photos[i];$('viewImg').src=purl(p);$('viewTxt').textContent=`${p.km.toFixed(2)}km 지점 · ${fmt(p.sec)}`;$('view').hidden=false;$('viewClose').focus()}
 $('card').addEventListener('click',e=>{const b=e.target.closest('button[data-shot]');if(b)openShot(+b.dataset.shot)});
 $('viewClose').onclick=()=>{$('view').hidden=true};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!backW)$('view').hidden=$('delAsk').hidden=$('endAsk').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!backW)$('view').hidden=$('delAsk').hidden=$('endAsk').hidden=$('roomAsk').hidden=true});
 $('camBtn').onclick=()=>{if(!R)return;if(!R.demo&&!R.paused&&R.spd>6){note('안전을 위해 자전거를 멈춘 뒤에 찍어 주세요.');return}$('camFile').click()};
 $('camFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f||!R)return;R.photos.push({blob:f,at:R.pts.at(-1)||null,km:R.km,sec:R.sec});$('camTxt').textContent=`사진 ${R.photos.length}장 · 더 찍기`;note(`${R.km.toFixed(2)}km 지점에 사진을 남겼어요.`)};
 
@@ -618,7 +682,8 @@ function armBack(){if(!$('exitAsk').hidden)return;if(window.CloseWatcher){if(bac
 else if(navigator.userActivation?.hasBeenActive!==false&&history.state!=='guard')history.pushState('guard','')}
 if(!window.CloseWatcher)addEventListener('popstate',()=>{if(history.state!=='guard')onBack()});
 function onBack(){if(!$('lockOv').hidden){setTimeout(armBack,0);return}
-const top=['view','delAsk','endAsk','ask'].find(id=>!$(id).hidden);if(top){$(top).hidden=true;setTimeout(armBack,0);return}
+if(!$('roomMake').hidden&&$('roomAsk').hidden){closeMake();setTimeout(armBack,0);return}
+const top=['view','delAsk','endAsk','roomAsk','ask'].find(id=>!$(id).hidden);if(top){$(top).hidden=true;setTimeout(armBack,0);return}
 if(!$('exitAsk').hidden)return;
 $('exitT').textContent='앱을 종료할까요?';$('exitTxt').textContent=R&&!R.done?'지금 라이딩 중이에요. 종료하면 여기까지의 기록을 저장하고 끝내요.':'기록과 곡은 그대로 남아 있어요.';
 $('exitBtns').hidden=false;$('exitBack').hidden=true;$('exitAsk').hidden=false;$('exitNo').focus()}
@@ -836,10 +901,10 @@ if(crew&&cli&&cli.connected)cst(n?`연결됨 · 지금 <b>${n}명</b>이 함께 
 $('crewList').innerHTML=rows;$('rideCrewList').innerHTML=rows||'<p class="note" style="margin:6px 0 0">지금 함께 달리는 친구가 없어요.</p>';
 $('rideCrewH').textContent=n?`함께 달리는 중 · ${n}명`:'함께 달리는 중'}
 setInterval(drawMates,30000);
-function pubMe(){lastPub=Date.now();if(!cli||!cli.connected||!riding())return;
+function pubMe(){lastPub=Date.now();roomPub();if(!cli||!cli.connected||!riding())return;
 const ph=R.phase<0?'출발 준비':(R.open&&R.phase===1?'자유 달리기':`${PH[R.phase].k} · ${PH[R.phase].name}`);
 cli.publish(`${base()}/riders/${myId}`,JSON.stringify({name:uname||'라이더',course:cname(R.course),ph,km:+R.km.toFixed(2),sec:R.sec,paused:!!R.paused,demo:!!R.demo,t:Date.now()}),{retain:true,qos:0})}
-function clearMe(){if(cli&&cli.connected)cli.publish(`${base()}/riders/${myId}`,'',{retain:true,qos:0})}
+function clearMe(){roomPub();if(cli&&cli.connected)cli.publish(`${base()}/riders/${myId}`,'',{retain:true,qos:0})}
 function sendCheer(id){const m=mates[id];if(!m||!cli||!cli.connected){note('지금은 응원을 보낼 수 없어요.');return}
 if(riding()&&!R.demo&&!R.paused&&R.spd>6){note('안전을 위해 멈춘 뒤에 응원해 주세요.');return}
 if(Date.now()-(sent[id]||0)<30000){note('응원은 30초에 한 번씩 보낼 수 있어요.');return}
@@ -851,6 +916,154 @@ $('crewOk').onclick=()=>{const v=$('crewIn').value.trim();if(v&&v.length<4){note
 $('crewIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('crewOk').click()});
 addEventListener('pagehide',()=>clearMe());
 crewConnect();
+
+/* ---- 함께 라이딩 방 (방 만들기 · 공개방 · 비밀번호방) ---- */
+const RT='ridingcoach/v1r',RKEY='ride-coach-room',RMIN=2,RMAX=20;
+const RO={lock:[['0','공개방'],['1','🔒 비밀번호방']],mode:[['time','시간 라이딩'],['dist','거리 라이딩']],
+goal:[['soft','샤방샤방 라이딩<small>20km/h 미만</small>'],['20','20~25km/h'],['25','25~30km/h'],['30','30~35km/h'],['35','35~40km/h'],['beast','짐승 라이딩<small>40km/h 이상</small>']],
+pace:[['easy','여유롭게'],['mid','보통'],['fast','빠르게']],
+age:[['any','누구나'],['20','20대'],['30','30대'],['40','40대'],['50','50대'],['60','60대 이상']],sex:[['any','누구나'],['m','남성'],['f','여성']]};
+const rl=(f,v)=>(RO[f].find(o=>o[0]===v)||[])[1]||'';
+/* 목표량: 시간은 10분씩, 거리는 5km씩 */
+const AMT={time:{min:20,max:180,step:10,def:30},dist:{min:5,max:100,step:5,def:20}};
+const amtTxt=r=>r.mode==='time'?mins(r.amt*60):`${r.amt}km`;
+const goalTxt=v=>v==='soft'||v==='beast'?rl('goal',v).split('<')[0]:`평속 ${rl('goal',v)}`;
+let amts={time:AMT.time.def,dist:AMT.dist.def};
+let form={lock:'0',mode:'time',amt:AMT.time.def,goal:'20',pace:'mid',age:['any'],sex:'any',max:4};
+let rc=null,rbi=0,rtry=0,rooms={},cur=null,riders={},rseq={},rsent={},joinId='',rbusy=false;
+const rstat=t=>{$('roomStat').textContent=t};
+const rid=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
+const nap2=ms=>new Promise(r=>setTimeout(r,ms));
+/* 비밀번호방: 비밀번호로 만든 열쇠로 내용을 잠가서, 비밀번호를 모르면 읽을 수 없음 */
+const b64=u=>btoa(String.fromCharCode(...u)),ub64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function pwRaw(pw,id){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('riding-coach:'+id),iterations:200000},k,256)))}
+const rkey=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
+async function seal(key,o){const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o))));return b64(new Uint8Array([...iv,...c]))}
+async function unseal(key,t){const u=ub64(t);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))))}
+const pack=async(c,o)=>JSON.stringify(c.key?{x:await seal(c.key,o)}:o);
+const unpack=async(c,s)=>{const o=JSON.parse(s);return c.key?unseal(c.key,o.x):o};
+/* 남이 보낸 방 정보는 정해진 값만 받아들임 */
+function cleanRoom(id,o){if(!o||typeof o!=='object'||!/^[a-z0-9]{10}$/.test(id))return null;const max=+o.max,t=+o.t;if(!(max>=RMIN&&max<=RMAX)||!isFinite(t))return null;
+const lock=o.lock==='1'?'1':'0';for(const f of ['mode','goal','pace','sex'])if(!rl(f,o[f]))return null;
+const A=AMT[o.mode],amt=o.amt===undefined?A.def:Math.round(+o.amt);if(!(amt>=A.min&&amt<=A.max))return null;
+const age=Array.isArray(o.age)?RO.age.map(a=>a[0]).filter(a=>o.age.includes(a)):[];if(!age.length||(lock==='1'&&typeof o.chk!=='string'))return null;
+return {id,host:String(o.host||'').slice(0,12),name:String(o.name||'라이더').slice(0,12),max:Math.round(max),lock,mode:o.mode,amt,goal:o.goal,pace:o.pace,sex:o.sex,age,n:Math.max(1,Math.min(99,Math.round(+o.n)||1)),t,...(lock==='1'?{chk:o.chk.slice(0,200)}:{})}}
+const liveRoom=r=>r&&Date.now()-r.t<600000&&r.t-Date.now()<600000;
+const rTags=r=>`<div class="tags"><span class="k">${rl('mode',r.mode)} ${amtTxt(r)}</span><span class="k">${goalTxt(r.goal)}</span><span>페이스 ${rl('pace',r.pace)}</span><span>연령 ${r.age.map(a=>rl('age',a)).join('·')}</span><span>성별 ${rl('sex',r.sex)}</span></div>`;
+
+function roomConnect(){if(rc)return;if(!window.mqtt){rstat('지금은 연결할 수 없어요. 인터넷 연결을 확인해 주세요.');return}
+rstat('연결하는 중…');let ok=false,c;const will=cur?{will:{topic:`${RT}/room/${cur.r.id}/m/${myId}`,payload:'',retain:true,qos:0}}:{};
+try{c=rc=mqtt.connect(qb||BROKERS[rbi%BROKERS.length],{clientId:`rr_${myId}_${Math.random().toString(36).slice(2,6)}`,clean:true,keepalive:30,reconnectPeriod:6000,connectTimeout:8000,...will})}catch(e){rc=null;rstat('연결할 수 없어요. 잠시 뒤에 다시 해 주세요.');return}
+c.on('connect',()=>{if(rc!==c)return;ok=true;rtry=0;rooms={};riders={};c.subscribe(`${RT}/list/+`);if(cur){rseq={};c.subscribe([`${RT}/room/${cur.r.id}/m/+`,`${RT}/room/${cur.r.id}/cheer/${myId}`]);
+if(cur.host)annRoom();else{const me=cur;setTimeout(()=>{if(cur===me&&rc===c&&c.connected&&!rooms[me.r.id])dropRoom('방이 닫혔어요.')},5000)}roomPub()}drawRooms();setTimeout(drawRooms,1500)});
+c.on('message',(t,buf)=>{if(rc!==c||buf.length>3000)return;const s=buf.toString(),a=t.split('/');
+if(a[2]==='list'){const id=a[3];if(!s){delete rooms[id];if(cur&&cur.r.id===id&&!cur.host){dropRoom('방장이 방을 닫았어요.');return}drawRooms();return}
+let r=null;try{r=cleanRoom(id,JSON.parse(s))}catch(e){}if(!r)return;
+if(Math.abs(Date.now()-r.t)>3600000){if(!cur||cur.r.id!==id)c.publish(t,'',{retain:true});return}
+rooms[id]=r;if(cur&&cur.r.id===id&&!cur.host)cur.r=r;drawRooms();return}
+if(!cur||a[3]!==cur.r.id)return;const me=cur;
+if(a[4]==='m'){const id=a[5];if(id===myId)return;const q=rseq[id]=(rseq[id]||0)+1;if(!s){delete riders[id];drawRoom();return}
+unpack(me,s).then(m=>{if(cur!==me||rseq[id]!==q||!m||typeof m!=='object')return;riders[id]=m;drawRoom()}).catch(()=>{})}
+else if(a[4]==='cheer')unpack(me,s).then(gotCheer).catch(()=>{})});
+c.on('close',()=>{if(rc!==c)return;if(ok){rstat('연결이 끊겼어요. 다시 연결하는 중…');return}
+try{c.end(true)}catch(e){}rc=null;if(++rtry<4){if(!qb)rbi++;setTimeout(roomConnect,800)}else{rtry=0;rstat('지금은 연결할 수 없어요. 잠시 뒤에 다시 해 주세요.');if(cur)setTimeout(()=>{if(cur)roomConnect()},30000)}});
+c.on('error',()=>{})}
+async function roomReady(){roomConnect();for(let i=0;i<100;i++){if(rc&&rc.connected)return true;await nap2(200);if(!rc&&!rtry)return false}return false}
+/* 유언(will)에 방 주소가 들어가야 앱이 갑자기 꺼져도 자리가 비워지므로, 방이 정해지면 다시 연결함 */
+function roomRelink(){const c=rc;rc=null;rtry=0;if(c)try{c.end(true)}catch(e){}roomConnect()}
+
+const freshR=m=>m&&Date.now()-(+m.t||0)<180000;
+const others=()=>Object.entries(riders).filter(([,m])=>freshR(m));
+function saveRoom(){try{cur?localStorage.setItem(RKEY,JSON.stringify({r:cur.r,raw:cur.raw||'',j:cur.j,host:cur.host,bi:rbi,at:Date.now()})):localStorage.removeItem(RKEY)}catch(e){}}
+function annRoom(){if(!cur||!rc||!rc.connected)return;cur.r={...cur.r,t:Date.now(),n:others().length+1};if(cur.host)cur.r.name=(uname||'라이더').slice(0,12);rooms[cur.r.id]=cur.r;const {id,...o}=cur.r;rc.publish(`${RT}/list/${id}`,JSON.stringify(o),{retain:true,qos:0})}
+function myState(){const o={name:uname||'라이더',j:cur.j,t:Date.now(),st:'ready',km:0,sec:0};
+if(R&&(riding()||(R.done&&R.km>0&&R.t0>=cur.j))){o.st=R.done?'done':R.paused?'pause':'ride';o.km=+R.km.toFixed(2);o.sec=R.sec;o.demo=!!R.demo}return o}
+async function roomPub(){const me=cur;if(!me||!me.on||!rc||!rc.connected)return;try{const p=await pack(me,myState());if(cur===me&&rc&&rc.connected)rc.publish(`${RT}/room/${me.r.id}/m/${myId}`,p,{retain:true,qos:0})}catch(e){}drawRoom()}
+function wipeMe(){if(cur&&rc&&rc.connected)rc.publish(`${RT}/room/${cur.r.id}/m/${myId}`,'',{retain:true,qos:0})}
+function dropRoom(msg){if(!cur)return;wipeMe();if(rc&&rc.connected)rc.unsubscribe([`${RT}/room/${cur.r.id}/m/+`,`${RT}/room/${cur.r.id}/cheer/${myId}`]);
+cur=null;riders={};rseq={};saveRoom();$('roomAsk').hidden=true;drawRoom();drawRooms();if(msg)note(msg)}
+function enter(r,raw,key,host,j){cur={r,raw,key,host,j:j||Date.now(),on:host||!!j};riders={};rseq={};rsent={};joinId=''}
+
+async function makeRoom(){if(rbusy)return;const lock=form.lock==='1',pw=$('mkPw').value.trim();
+if(lock&&pw.length<4){note('비밀번호를 4글자 이상 넣어 주세요.');$('mkPw').focus();return}
+if(lock&&!(window.crypto&&crypto.subtle)){note('이 화면에서는 비밀번호방을 만들 수 없어요. 앱 주소(https)로 열어 주세요.');return}
+rbusy=true;$('mkGo').disabled=true;$('mkGo').textContent='방을 만드는 중…';
+try{if(!await roomReady()){note('방을 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');return}
+const id=rid();let raw='',key=null;const r={id,host:myId,name:(uname||'라이더').slice(0,12),max:form.max,lock:form.lock,mode:form.mode,amt:form.amt,goal:form.goal,pace:form.pace,sex:form.sex,age:[...form.age],n:1,t:Date.now()};
+if(lock){raw=await pwRaw(pw,id);key=await rkey(raw);r.chk=await seal(key,id)}
+enter(r,raw,key,true);roomRelink();if(!await roomReady()){cur=null;note('방을 만들지 못했어요. 다시 눌러 주세요.');return}
+saveRoom();$('mkPw').value='';closeMake();drawRoom();note('방을 만들었어요! 방 찾기에 바로 보여요.')}
+catch(e){cur=null;note('방을 만들지 못했어요. 다시 눌러 주세요.')}
+finally{rbusy=false;$('mkGo').disabled=false;$('mkGo').textContent='생성하기';drawRoom()}}
+
+async function joinRoom(id,pw){if(rbusy||cur)return;const r=rooms[id];if(!liveRoom(r)){note('방이 닫혔어요. 다른 방을 골라 주세요.');drawRooms();return}
+if(!await roomReady()){note('연결이 안 돼요. 잠시 뒤에 다시 해 주세요.');return}
+rbusy=true;drawRooms();let msg='';
+try{let raw='',key=null;if(r.lock==='1'){if(!(window.crypto&&crypto.subtle)){msg='이 화면에서는 비밀번호방에 들어갈 수 없어요.';return}
+raw=await pwRaw(pw||'',id);key=await rkey(raw);let good=false;try{good=await unseal(key,r.chk)===id}catch(e){}if(!good){msg='비밀번호가 달라요. 다시 확인해 주세요.';return}}
+/* 먼저 안에 있는 사람 수를 세고, 자리가 있을 때만 들어감 */
+enter(r,raw,key,r.host===myId);const me=cur;me.on=false;roomRelink();
+if(!await roomReady()){if(cur===me)cur=null;msg='들어가지 못했어요. 다시 해 주세요.';return}
+await nap2(1500);if(cur!==me)return;
+if(others().length>=r.max){dropRoom();msg='방이 가득 찼어요.';return}
+me.on=true;saveRoom();await roomPub();if(me.host)annRoom();
+/* 마지막 한 자리에 동시에 들어오면 먼저 온 사람이 남음 */
+await nap2(2500);if(cur!==me)return;
+if(!me.host&&others().filter(([k,m])=>+m.j<me.j||(+m.j===me.j&&k<myId)).length>=me.r.max){dropRoom();msg='방이 가득 찼어요.';return}
+msg=`${me.r.name}님의 방에 들어왔어요!`}
+catch(e){msg='들어가지 못했어요. 다시 해 주세요.'}
+finally{rbusy=false;if(msg)note(msg);drawRoom();drawRooms()}}
+
+function drawRooms(){if($('roomFound').hidden||cur&&cur.on)return;const on=rc&&rc.connected;
+const l=Object.values(rooms).filter(liveRoom).sort((a,b)=>(a.n>=a.max)-(b.n>=b.max)||b.t-a.t).slice(0,50);
+if(on)rstat(rbusy?'방에 들어가는 중…':l.length?`지금 열린 방 ${l.length}개`:'지금 열린 방이 없어요. 첫 방을 만들어 보세요!');
+const old=$('joinPw'),keepPw=old?old.value:'',foc=old&&document.activeElement===old;
+$('roomRows').innerHTML=l.map(r=>{const full=r.n>=r.max;return `<div class="room"><div class="rh"><div><b>${r.lock==='1'?'🔒 ':''}${esc(r.name)}님의 방</b><small>${r.lock==='1'?'비밀번호방':'공개방'} · ${r.n}/${r.max}명</small></div><button${full?'':' class="go"'} data-join="${r.id}"${full||rbusy?' disabled':''} aria-label="${esc(r.name)}님의 방 ${full?'가득 참':'들어가기'}">${full?'가득 참':'들어가기'}</button></div>${rTags(r)}${joinId===r.id?`<div class="pwRow"><input id="joinPw" type="password" maxlength="20" autocomplete="off" placeholder="방 비밀번호" aria-label="방 비밀번호"><button class="go" data-pwok="${r.id}"${rbusy?' disabled':''}>확인</button></div>`:''}</div>`}).join('');
+const nw=$('joinPw');if(nw){nw.value=keepPw;if(foc)nw.focus()}}
+const RST={ready:'준비 중',ride:'달리는 중',pause:'잠시 쉬는 중',done:'라이딩 끝'};
+/* 시간 라이딩은 시간을, 거리 라이딩은 거리를 크게 보여 주고 그 순서로 줄을 세움 */
+function rRow(id,m,r,me){const km=Math.max(0,+m.km||0),sec=Math.max(0,+m.sec||0),has=m.st!=='ready'&&RST[m.st],avg=sec>=30?(km/(sec/3600)).toFixed(1):'-';const T=r.mode==='time',pct=Math.min(100,Math.floor((T?sec/60:km)/r.amt*100));
+return `<div class="rm2"><div><b>${id===r.host?'👑 ':''}${esc(String(m.name||'라이더').slice(0,12))}${me?' (나)':''}</b><small>${RST[m.st]||RST.ready}${m.demo?'(시연)':''}${has?` · ${T?`${km.toFixed(1)}km`:fmt(sec)} · 평속 ${avg}`:''}</small>${has?`<small style="color:var(--go)">${pct>=100?'🎉 목표 달성!':`목표의 ${pct}%`}</small>`:''}</div><div>${has?`<span class="v">${T?fmt(sec):`${km.toFixed(1)}km`}</span>`:''}${!me&&m.st==='ride'?`<button data-rcheer="${esc(id)}">응원</button>`:''}</div></div>`}
+function drawRoom(){const inR=!!(cur&&cur.on);$('roomIdle').hidden=inR;$('roomIn').hidden=!inR;$('rideRoom').hidden=!inR;if(!inR){$('roomIn').innerHTML=$('rideRoom').innerHTML='';return}
+const r=cur.r,o=others(),k=r.mode==='time'?'sec':'km';const rows=[[myId,myState(),true],...o.map(([id,m])=>[id,m,false])].sort((a,b)=>(+b[1][k]||0)-(+a[1][k]||0)).map(([id,m,me])=>rRow(id,m,r,me)).join('');
+const h=`${r.lock==='1'?'🔒 ':''}${esc(cur.host?(uname||'라이더').slice(0,12):r.name)}님의 방 · ${o.length+1}/${r.max}명`;
+$('roomIn').innerHTML=`<b>${h}</b>${rTags(r)}<div style="margin-top:12px">${rows}</div><button id="roomOut" style="width:100%;margin-top:8px">${cur.host?'방 닫기':'방 나가기'}</button><p class="note">코스를 고르고 '출발하기'를 누르면 내 기록이 방에 보여요.</p>`;
+$('rideRoom').innerHTML=`<h3>${h}</h3>${rows}`}
+async function roomCheer(id){const m=riders[id],me=cur;if(!m||!me||!rc||!rc.connected){note('지금은 응원을 보낼 수 없어요.');return}
+if(riding()&&!R.demo&&!R.paused&&R.spd>6){note('안전을 위해 멈춘 뒤에 응원해 주세요.');return}
+if(Date.now()-(rsent[id]||0)<30000){note('응원은 30초에 한 번씩 보낼 수 있어요.');return}
+rsent[id]=Date.now();try{rc.publish(`${RT}/room/${me.r.id}/cheer/${id}`,await pack(me,{from:uname||'친구',t:Date.now()}),{qos:0});note(`${String(m.name||'친구').slice(0,12)}님에게 응원을 보냈어요!`)}catch(e){}}
+
+function drawForm(){document.querySelectorAll('#roomMake .seg').forEach(el=>{const f=el.dataset.f,v=form[f];el.innerHTML=RO[f].map(([k,t])=>`<button data-v="${k}" aria-pressed="${Array.isArray(v)?v.includes(k):v===k}">${t}</button>`).join('')});sumForm()}
+function sumForm(){$('mkPwBox').hidden=form.lock!=='1';$('mkOpenNote').hidden=form.lock==='1';$('mkMax').textContent=`${form.max}명`;$('mkAmtH').textContent=form.mode==='time'?'목표 시간':'목표 거리';$('mkAmt').textContent=amtTxt(form);$('amDn').disabled=form.amt<=AMT[form.mode].min;$('amUp').disabled=form.amt>=AMT[form.mode].max;$('mkDn').disabled=form.max<=RMIN;$('mkUp').disabled=form.max>=RMAX;
+$('mkSum').innerHTML=`<span class="k">${rl('lock',form.lock)}</span><span class="k">최대 ${form.max}명</span>`+rTags(form).replace(/^<div class="tags">|<\/div>$/g,'')}
+$('roomMake').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const f=b.parentNode.dataset.f,v=b.dataset.v;
+if(f==='age'){if(v==='any')form.age=['any'];else{const a=form.age.filter(x=>x!=='any');form.age=a.includes(v)?a.filter(x=>x!==v):[...a,v];form.age=RO.age.map(x=>x[0]).filter(x=>form.age.includes(x));if(!form.age.length)form.age=['any']}}else{form[f]=v;if(f==='mode')form.amt=amts[v]}
+b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',Array.isArray(form[f])?form[f].includes(x.dataset.v):form[f]===x.dataset.v));sumForm()});
+$('mkDn').onclick=()=>{form.max=Math.max(RMIN,form.max-1);sumForm()};$('mkUp').onclick=()=>{form.max=Math.min(RMAX,form.max+1);sumForm()};
+const stepAmt=d=>{const A=AMT[form.mode];form.amt=amts[form.mode]=Math.max(A.min,Math.min(A.max,form.amt+d*A.step));sumForm()};
+$('amDn').onclick=()=>stepAmt(-1);$('amUp').onclick=()=>stepAmt(1);
+$('mkPwSee').onclick=()=>{const s=$('mkPw').type==='password';$('mkPw').type=s?'text':'password';$('mkPwSee').textContent=s?'숨기기':'보기';$('mkPwSee').setAttribute('aria-pressed',s)};
+function closeMake(){if($('roomMake').hidden)return;$('roomMake').hidden=true;$('setup').hidden=false;$('roomBox').scrollIntoView({block:'start'})}
+$('roomNew').onclick=()=>{hush();drawForm();$('setup').hidden=true;$('roomMake').hidden=false;scrollTo(0,0);roomConnect()};
+$('mkClose').onclick=closeMake;$('mkGo').onclick=makeRoom;
+$('roomFind').onclick=()=>{const o=$('roomFound').hidden;$('roomFound').hidden=!o;$('roomFind').setAttribute('aria-expanded',o);$('roomFind').textContent=o?'목록 접기':'방 찾기';if(o){roomConnect();drawRooms()}};
+$('roomRows').addEventListener('click',e=>{const j=e.target.closest('[data-join]'),p=e.target.closest('[data-pwok]');
+if(j){const r=rooms[j.dataset.join];if(r&&r.lock==='1'){joinId=joinId===r.id?'':r.id;drawRooms();$('joinPw')?.focus()}else joinRoom(j.dataset.join)}
+else if(p){const v=$('joinPw').value.trim();if(!v){$('joinPw').focus();return}joinRoom(p.dataset.pwok,v)}});
+$('roomRows').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='joinPw')$('roomRows').querySelector('[data-pwok]')?.click()});
+$('roomIn').addEventListener('click',e=>{if(e.target.id!=='roomOut'||!cur)return;$('roomAskT').textContent=cur.host?'방을 닫을까요?':'방에서 나갈까요?';$('roomAskTxt').textContent=cur.host?'방에 있는 모두가 나가게 돼요. 각자의 라이딩 기록은 그대로 남아요.':'내 라이딩 기록은 그대로 남아요.';$('roomAskYes').textContent=cur.host?'방 닫기':'나가기';$('roomAsk').hidden=false;$('roomAskNo').focus()});
+$('roomAskNo').onclick=()=>{$('roomAsk').hidden=true};
+$('roomAskYes').onclick=()=>{$('roomAsk').hidden=true;if(!cur)return;if(!rc||!rc.connected){if(cur.host){note('연결이 끊겨 방을 닫지 못했어요. 연결되면 다시 눌러 주세요.');return}}
+else if(cur.host){const id=cur.r.id;rc.publish(`${RT}/list/${id}`,'',{retain:true,qos:0});delete rooms[id]}
+const host=cur.host;dropRoom(host?'방을 닫았어요.':'방에서 나왔어요.')};
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-rcheer]');if(b)roomCheer(b.dataset.rcheer)});
+setInterval(()=>{if(!cur){drawRooms();return}if(!cur.on)return;roomPub();if(rc&&rc.connected){const a=Date.now()-cur.r.t;if(cur.host?(a>60000||cur.r.n!==others().length+1):a>150000&&rooms[cur.r.id])annRoom()}saveRoom()},15000);
+addEventListener('pagehide',()=>wipeMe());
+/* 앱을 새로 열어도 있던 방으로 다시 들어감 (6시간 안) */
+(async()=>{try{const v=JSON.parse(localStorage.getItem(RKEY));if(!v||!v.r)return;const r=cleanRoom(v.r.id,v.r);if(!r||Date.now()-v.at>21600000){localStorage.removeItem(RKEY);return}
+const key=v.raw?await rkey(v.raw):null;rbi=+v.bi||0;enter(r,v.raw,key,!!v.host,+v.j||Date.now());drawRoom();roomRelink()}catch(e){}})();
 
 $('bikeBtn').onclick=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}const b=$('bikeBtn');b.classList.remove('fast');void b.offsetWidth;b.classList.add('fast');bell();clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('fast'),1900)};
 
