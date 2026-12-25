@@ -98,6 +98,10 @@ header p{margin:0;color:var(--soft);font-size:calc(12px*min(var(--fs,1),1.15));l
 <style>
 section{padding:20px 0 40px}
 h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:14px}
+.strip div{border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;background:var(--bg);word-break:keep-all}
+.strip b{display:block;color:var(--go);font-weight:900;font-size:calc(17px*var(--fs,1));line-height:1.2}
+.strip span,.strip small{display:block;font-size:calc(13px*var(--fs,1));line-height:1.35}.strip small{color:var(--soft)}
 .phase{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .ph{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:calc(20px*var(--fs,1));background:var(--go);color:#0b0d0f;transform:skewX(-8deg)}
 .phase small{display:block;color:var(--soft);font-size:calc(13px*var(--fs,1))}
@@ -273,8 +277,14 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
     <button class="go" id="addSongs" style="width:100%">곡 추가하기</button>
     <input type="file" id="songFile" accept="audio/*" multiple hidden>
     <div id="songList" hidden></div>
+    <div class="strip" id="strip"></div>
+    <p class="note" id="arrTxt" style="margin:8px 0 0" aria-live="polite"></p>
+    <button id="arrBtn" aria-expanded="false" aria-controls="phaseBox" style="width:100%;margin-top:10px;font-size:calc(15px*var(--fs,1))">구간별 곡 보기 · 바꾸기 ▾</button>
   </div>
-  <div id="phases"></div>
+  <div id="phaseBox" hidden>
+    <div class="seg" id="arrMode" role="group" aria-label="곡 넣는 방법" style="margin-bottom:10px"><button data-a="1">자동으로 나누기</button><button data-a="0">직접 고르기</button></div>
+    <div id="phases"></div>
+  </div>
   <div class="lib voice">
     <h3>목소리</h3>
     <div class="vrow"><select id="voiceSel" aria-label="안내 목소리"></select><select id="toneSel" aria-label="목소리 톤"></select></div>
@@ -284,7 +294,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   </div>
   <label class="opt"><input type="checkbox" id="demo" autocomplete="off"> 시연 모드 (실제로 안 달리고 미리 보기, 가상 경로)</label>
   <button class="go big" id="startBtn">출발하기</button>
-  <p class="note">구간마다 곡을 여러 개 골라 두면 차례로 한 번씩만 나와요. 곡이 다 끝나거나 고른 곡이 없으면 박자에 맞춘 메트로놈 소리가 나와요. 고른 곡도 기억해 둬요. 실제로 달릴 때는 시연 모드를 꺼 두세요. 휴대폰 위치(GPS)로 기록해요.</p>
+  <p class="note">곡은 구간마다 차례로 한 번씩만 나와요. 곡이 다 끝나거나 고른 곡이 없으면 박자에 맞춘 메트로놈 소리가 나와요. 고른 곡도 기억해 둬요. 실제로 달릴 때는 시연 모드를 꺼 두세요. 휴대폰 위치(GPS)로 기록해요.</p>
   <div id="history"></div>
 </section>
 
@@ -463,6 +473,12 @@ let lib=[];let pick=[[],[],[],[],[]];
 try{const v=JSON.parse(localStorage.getItem(KEY+'-pick'));if(Array.isArray(v))pick=v.map(x=>Array.isArray(x)?x:(x?[x]:[]))}catch(e){}
 while(pick.length<5)pick.push([]);
 let open=-1;
+/* 곡 자동으로 나누기: 구간 길이에 맞춰 넣은 순서대로 기→승→전→결. 직접 고른 목록(pick)은 건드리지 않음 */
+let auto=!pick.some(p=>p.length);try{const v=localStorage.getItem('ride-coach-auto');if(v!==null)auto=v==='1'}catch(e){}
+function autoPick(){const out=[[],[],[],[],[]],w=course===0?[[0,5],[4,40],[3,3]]:course===-1?[[0,1],[1,4],[2,4],[3,1]]:plan(course).map((s,i)=>[i,s[1]-s[0]]);
+const n=w.map(()=>0);for(let k=0;k<lib.length;k++){let b=n.indexOf(0);if(b<0){b=0;w.forEach((x,i)=>{if(x[1]/n[i]>w[b][1]/n[b])b=i})}n[b]++}
+let k=0;w.forEach((x,i)=>{out[x[0]]=lib.slice(k,k+=n[i]).map(s=>s.id)});return out}
+const picks=()=>auto?autoPick():pick;
 const clock=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
 const surl=s=>s.url||(s.url=URL.createObjectURL(s.blob));
 const keep=s=>tx('readwrite',st=>st.put({id:s.id,name:s.name,blob:s.blob,dur:s.dur,desc:s.desc||''})).catch(()=>{});
@@ -478,13 +494,22 @@ $('songToggle').onclick=()=>{const l=$('songList'),o=l.hidden;l.hidden=!o;$('son
 function drawLib(){$('songCnt').textContent=String(lib.length).padStart(2,'0');$('songToggle').hidden=!lib.length;$('songList').innerHTML=lib.map(s=>editing===s.id?`<div class="song ed"><label style="flex:1;min-width:0"><span class="sn">♪ ${esc(s.name)}</span><input id="descIn" maxlength="80" value="${esc(s.desc||'')}" placeholder="예: 직접 만든 곡이에요. 경쾌한 기타 리듬이 매력이에요." aria-label="${esc(s.name)} 곡 설명"></label><button class="go" data-save="${s.id}">저장</button></div>`:
 `<div class="song"><span class="sn">♪ ${esc(s.name)}${s.desc?`<small>${esc(s.desc)}</small>`:''}</span><span style="display:flex;gap:6px;flex:none"><button data-desc="${s.id}" aria-label="${esc(s.name)} 곡 설명 쓰기">설명</button><button data-del="${s.id}" aria-label="${esc(s.name)} 빼기">빼기</button></span></div>`).join('');
 const plen=i=>{if(course===-1)return Infinity;if(course===0)return i===0?300:i===4?Infinity:i===3?180:0;const s=plan(course)[i];return s[1]-s[0]};
-const box=i=>{const ids=pick[i].filter(id=>lib.some(s=>s.id===id));const ss=ids.map(id=>lib.find(s=>s.id===id));const tot=ss.reduce((a,s)=>a+(s.dur||0),0);const len=plen(i);if(len===0)return '';
+const P=picks();
+const box=i=>{const ids=P[i].filter(id=>lib.some(s=>s.id===id));const ss=ids.map(id=>lib.find(s=>s.id===id));const tot=ss.reduce((a,s)=>a+(s.dur||0),0);const len=plen(i);if(len===0)return '';
 const sum=ss.length?`곡 ${ss.length}개 · ${clock(tot)}${isFinite(len)?` / 구간 ${mins(len)}`:''}`:'곡 없음 · 박자 소리로 달려요';
 const warn=ss.length&&isFinite(len)&&tot<len-5&&!(course===0&&i===3)?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. ${clock(len-tot)}만큼 곡을 더 고르면 끝까지 음악으로 달릴 수 있어요.</p>`:(ss.length&&!isFinite(len)?`<p class="warn">곡이 모두 끝나면 같은 곡을 다시 틀지 않고 박자 소리로 이어가요. 오래 달릴 예정이면 곡을 넉넉히 골라 주세요.</p>`:'');
-const list=open===i?(lib.length?lib.map(s=>`<label class="chk"><input type="checkbox" data-i="${i}" data-s="${s.id}"${ids.includes(s.id)?' checked':''}><span>${esc(s.name)}</span><em>${s.dur?clock(s.dur):''}</em></label>`).join(''):'<p class="note">먼저 위 보관함에 곡을 넣어 주세요.</p>'):(ss.length?`<ol>${ss.map(s=>`<li>${esc(s.name)}</li>`).join('')}</ol>`:'');
-return `<div class="songs"><div class="sum"><span>${sum}</span><button data-open="${i}" aria-expanded="${open===i}">${open===i?'다 골랐어요':'곡 고르기'}</button></div>${list}${warn}</div>`};
+const list=!auto&&open===i?(lib.length?lib.map(s=>`<label class="chk"><input type="checkbox" data-i="${i}" data-s="${s.id}"${ids.includes(s.id)?' checked':''}><span>${esc(s.name)}</span><em>${s.dur?clock(s.dur):''}</em></label>`).join(''):'<p class="note">먼저 위 보관함에 곡을 넣어 주세요.</p>'):(ss.length?`<ol>${ss.map(s=>`<li>${esc(s.name)}</li>`).join('')}</ol>`:'');
+return `<div class="songs"><div class="sum"><span>${sum}</span>${auto?'':`<button data-open="${i}" aria-expanded="${open===i}">${open===i?'다 골랐어요':'곡 고르기'}</button>`}</div>${list}${warn}</div>`};
 const cards=course===0?[[0,{...PH[0],t:'5분 · 가볍게 페달 돌리기'}],[4,{k:'자',name:'자유 달리기',bpm:PH[1].bpm,t:'끝내기를 누를 때까지 자유롭게'}],[3,{...PH[3],t:'끝낼 때 원하면 3분 · 천천히 마무리'}]]:PH.map((p,i)=>[i,{...p,t:`${ptime(i)} · ${p.d}`}]);
-$('phases').innerHTML=cards.map(([i,p])=>`<div class="phase"><div class="ph">${p.k}</div><div><b>${p.name}</b><small>${p.t}</small></div><div class="bpm">${p.bpm} BPM</div>${box(i)}</div>`).join('')}
+$('phases').innerHTML=cards.map(([i,p])=>`<div class="phase"><div class="ph">${p.k}</div><div><b>${p.name}</b><small>${p.t}</small></div><div class="bpm">${p.bpm} BPM</div>${box(i)}</div>`).join('');
+let gap=0;$('strip').innerHTML=cards.map(([i,p])=>{const ss=P[i].map(id=>lib.find(s=>s.id===id)).filter(Boolean),len=plen(i);if(isFinite(len)&&!(course===0&&i===3))gap+=Math.max(0,len-ss.reduce((a,s)=>a+(s.dur||0),0));
+const t=course===-1?['10%','40%','40%','10%'][i]:isFinite(len)?mins(len):'자유';return `<div><b>${p.k}</b><span>${t}</span><small>${ss.length?`${ss.length}곡`:'박자'}</small></div>`}).join('');
+$('arrTxt').textContent=!lib.length?'곡을 넣으면 구간마다 알아서 나눠 넣어요. 곡이 없으면 박자 소리로 달려요.':(auto?'곡을 구간 길이에 맞춰 자동으로 나눠 넣었어요.':'직접 고른 곡으로 달려요.')+(gap>=60?` 음악이 모자란 약 ${mins(gap)}은 박자 소리가 나와요.`:'');
+$('arrMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.a==='1')===auto))}
+$('arrBtn').onclick=()=>{const o=$('phaseBox').hidden;$('phaseBox').hidden=!o;$('arrBtn').setAttribute('aria-expanded',o);$('arrBtn').textContent=o?'구간별 곡 접기 ▴':'구간별 곡 보기 · 바꾸기 ▾'};
+$('arrMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.a==='1';if(v===auto)return;
+/* 처음 직접 고를 때는 자동으로 나눈 상태에서 시작 */
+if(!v&&!pick.some(p=>p.length)){pick=autoPick();savePick()}auto=v;open=-1;try{localStorage.setItem('ride-coach-auto',v?'1':'0')}catch(e){}drawLib()};
 $('addSongs').onclick=async()=>{if(window.showOpenFilePicker){try{const hs=await showOpenFilePicker({id:'ride-songs',startIn:'music',multiple:true,types:[{description:'음악 파일',accept:{'audio/*':['.mp3','.m4a','.wav','.aac','.ogg']}}]});addFiles(await Promise.all(hs.map(h=>h.getFile())));return}catch(e){if(e.name==='AbortError')return}}$('songFile').click()};
 $('songFile').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)};
 $('songList').addEventListener('click',e=>{const d=e.target.closest('button[data-desc]');if(d){editing=d.dataset.desc;drawLib();const i=$('descIn');if(i){i.focus()}return}
@@ -559,7 +584,7 @@ function bell(){if(!ac)return 0;try{if(ac.state!=='running')ac.resume();const lp
 const ring=start=>{for(let k=0;k<7;k++){const t=start+k*.07,lv=k===0?.9:.5+.2*Math.random();[[1760,1],[2640,.35],[3960,.08]].forEach(([f,a])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*(1+(Math.random()-.5)*.003);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*lv*.3,t+.012);g.gain.exponentialRampToValueAtTime(.0006,t+(k===6?1.1:.45));o.connect(g).connect(lp);o.start(t);o.stop(t+1.2)})}};
 ring(t0);ring(t0+.8);return 1900}catch(e){return 0}}
 function click(){if(!ac||muted)return;if(ac.state!=='running'){ac.resume().catch(()=>{});if(ac.state!=='running'){blocked();return}}const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1000;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.06);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}
-function music(i){queue=[...pick[R&&R.open&&i===1?4:i]];qi=0;ci=-1;player.pause();useSong=false;introText='';switching=true;try{playNext()}finally{switching=false}beat(i)}
+function music(i){queue=[...(R&&R.picks||picks())[R&&R.open&&i===1?4:i]];qi=0;ci=-1;player.pause();useSong=false;introText='';switching=true;try{playNext()}finally{switching=false}beat(i)}
 function stopMusic(){clearInterval(metro);player.pause()}
 function setMute(m){muted=m;const b=$('musicBtn');b.setAttribute('aria-pressed',m);b.setAttribute('aria-label',m?'음악 다시 켜기':'음악 멈추기');$('musicTxt').textContent=m?'다시 켜기':'멈추기';b.querySelector('path').setAttribute('d',m?'M7 5v14l12-7z':'M7 5h4v14H7zM13 5h4v14h-4z');try{navigator.mediaSession.playbackState=m?'paused':'playing'}catch(e){}
 if(m){player.pause()}else if(useSong&&R&&!R.paused){player.play().catch(blocked)}
@@ -571,7 +596,7 @@ $('soundBtn').onclick=()=>{try{ac?.resume()}catch(e){}if(useSong)player.play().t
 const hav=(a,b)=>{const r=Math.PI/180,d1=(b[0]-a[0])*r,d2=(b[1]-a[1])*r;const x=Math.sin(d1/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(d2/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 
 function start(){if(course===-1&&!dest){note('목적지를 먼저 정해 주세요.');$('destQ').focus();return}unlock();const bellMs=bell();greetAt=Date.now()+bellMs;setTimeout(startGreeting,0);
-setMute(false);$('stopBtn').textContent='끝내기';$('tmBox').classList.remove('stop');$('tmLbl').textContent='이동 시간';const demo=$('demo').checked;R={greetWait:true,course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,all:0,idle:0,halt:0,mv:true,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1,t0:Date.now(),last:Date.now(),miss:0,guess:0,gap:document.hidden,hid:document.hidden,shown:0};if(course===-1)destInit(demo);$('camTxt').textContent='사진 찍기';
+setMute(false);$('stopBtn').textContent='끝내기';$('tmBox').classList.remove('stop');$('tmLbl').textContent='이동 시간';const demo=$('demo').checked;R={greetWait:true,picks:picks().map(p=>[...p]),course,open:!!COURSES.find(c=>c.id===course).open,seg:plan(course),demo,sec:0,all:0,idle:0,halt:0,mv:true,km:0,spd:0,pts:[],photos:[],phase:-1,paused:false,dir:Math.random()*6.28,nextKm:1,t0:Date.now(),last:Date.now(),miss:0,guess:0,gap:document.hidden,hid:document.hidden,shown:0};if(course===-1)destInit(demo);$('camTxt').textContent='사진 찍기';
 $('destLine').hidden=!R.dest;$('track').innerHTML=(R.open?PH.slice(0,2):PH).map(()=>'<i><b></b></i>').join('');
 $('setup').hidden=true;$('ride').hidden=false;$('done').hidden=true;scrollTo(0,0);
 $('mode').textContent=`${cname(course)} · ${demo?'시연 모드':'실제 기록 중'}`;
