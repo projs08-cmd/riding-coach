@@ -301,6 +301,11 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   <button class="go big" id="startBtn">출발하기</button>
   <p class="note">곡은 구간마다 차례로 한 번씩만 나와요. 곡이 다 끝나거나 고른 곡이 없으면 박자에 맞춘 메트로놈 소리가 나와요. 고른 곡도 기억해 둬요. 실제로 달릴 때는 시연 모드를 꺼 두세요. 휴대폰 위치(GPS)로 기록해요.</p>
   <div id="history"></div>
+  <div class="lib" id="fbBox" hidden>
+    <h3>의견 보내기</h3>
+    <p class="note" style="margin:0 0 10px">불편한 점이나 바라는 기능을 알려 주세요. 앱을 고치는 데 쓸게요.</p>
+    <button id="fbOpen" style="width:100%;border-color:var(--go);color:var(--go)">의견 쓰기</button>
+  </div>
 </section>
 
 <style>
@@ -455,7 +460,44 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 #mineInfo{min-height:calc(20px*var(--fs,1));margin:6px 0 0;font-size:calc(13px*var(--fs,1));color:var(--go)}
 #recSheet .two button,#recOpen{font-size:calc(15px*var(--fs,1));min-height:48px}
 #recBtn.on{color:#b83200}
+#fbSheet{z-index:70}
+#fbSheet h3{margin:16px 0 8px;font-size:calc(15px*var(--fs,1))}
+#fbSheet h3 small{font-weight:400;color:var(--soft);font-size:calc(13px*var(--fs,1))}
+#fbStars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#fbStars button{padding:0;min-height:50px;font-size:26px;line-height:1;background:var(--bg);color:#5a626d}
+#fbStars button.on{color:var(--go);border-color:var(--go)}
+#fbTxt,#fbTel{width:100%;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:10px 12px;font:inherit;font-size:max(16px,calc(16px*var(--fs,1)));color:var(--ink)}
+#fbTxt{display:block;min-height:120px;resize:vertical}#fbTel{min-height:48px}
+#fbTxt:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#fbSheet .opt{margin:10px 0 0;font-weight:400;font-size:calc(14px*var(--fs,1));line-height:1.5;align-items:flex-start}
+#fbSheet .opt input{flex:none;accent-color:var(--go)}
+#fbDev{overflow-wrap:anywhere}
+#fbInfo{min-height:calc(22px*var(--fs,1));margin:10px 0 6px;font-size:calc(14px*var(--fs,1));color:var(--go)}
+#fbInfo.bad{color:#ff8a5c}
+#fbSend{width:100%;min-height:56px;font-size:calc(18px*var(--fs,1));font-weight:900}
+#fbOk{text-align:center;padding:26px 0 6px}#fbOk b{display:block;font-size:calc(21px*var(--fs,1));color:var(--go)}
+#fbOk p{margin:8px 0 18px;color:var(--soft)}#fbOk button{width:100%}
 </style>
+<div class="sheet" id="fbSheet" role="dialog" aria-modal="true" aria-labelledby="fbT">
+ <div class="panel">
+  <h2><span id="fbT">의견 보내기</span><button id="fbClose">닫기</button></h2>
+  <div id="fbForm">
+   <h3 id="fbKindL">어떤 의견인가요?</h3>
+   <div class="seg c3" id="fbKind" role="group" aria-labelledby="fbKindL"><button data-k="불편해요" aria-pressed="false">불편해요</button><button data-k="이런 기능 원해요" aria-pressed="false">이런 기능 원해요</button><button data-k="좋아요" aria-pressed="false">좋아요</button></div>
+   <h3 id="fbStarL">별점 <small>(안 골라도 돼요)</small></h3>
+   <div id="fbStars" role="group" aria-labelledby="fbStarL"></div>
+   <h3><label for="fbTxt">내용</label></h3>
+   <textarea id="fbTxt" maxlength="1000" placeholder="예: 달리는 중에 글씨가 더 컸으면 좋겠어요."></textarea>
+   <h3><label for="fbTel">답장받을 연락처 <small>(안 써도 돼요)</small></label></h3>
+   <input id="fbTel" maxlength="100" placeholder="전화번호나 이메일" autocomplete="off">
+   <label class="opt" id="fbAgreeRow" hidden><input type="checkbox" id="fbAgree"><span>연락처는 답장하는 데만 사용됩니다. 동의해요. (동의하지 않으면 연락처를 비우고 보내 주세요.)</span></label>
+   <p class="note">함께 보내는 정보: <span id="fbDev"></span><br>이름, 위치, 라이딩 기록은 보내지 않아요.</p>
+   <p id="fbInfo" role="status"></p>
+   <button id="fbSend" class="pri">보내기</button>
+  </div>
+  <div id="fbOk" hidden><b>잘 받았어요. 고마워요!</b><p>보내 주신 의견을 읽고 앱을 고치는 데 쓸게요.</p><button id="fbDone">닫기</button></div>
+ </div>
+</div>
 <div class="sheet" id="recSheet" role="dialog" aria-label="마음코칭 녹음">
  <div class="panel">
   <h2><span id="recTitle">내 목소리 녹음</span><button id="recBack" hidden>◀ 주제 목록</button> <button id="recClose">닫기</button></h2>
@@ -1223,7 +1265,7 @@ return {
   now(){const x=word();if(R&&!R.done){if(R.paused){hush();sayMind(x);return}R.mindUser=busy;hush();ride(x,false,true)}else{hush();sayMind(x)}},
   again(){const t=$('mindLine').textContent;hush();if(t)sayMind({t})},
   open(){loadRecs().then(()=>{if(!$('mindBox').hidden)Mind.now()})},
-  back(){if($('mineSheet').classList.contains('open')){closeMine();return true}if($('recSheet').classList.contains('open')){if($('recOne').hidden)closeRec();else backTopics();return true}return false}
+  back(){if($('fbSheet').classList.contains('open')){fbHide();return true}if($('mineSheet').classList.contains('open')){closeMine();return true}if($('recSheet').classList.contains('open')){if($('recOne').hidden)closeRec();else backTopics();return true}return false}
 }})();
 $('mindNow').onclick=$('mindRide').onclick=()=>Mind.now();$('mindRe').onclick=()=>Mind.again();
 
@@ -1545,6 +1587,47 @@ function unlockScreen(){$('lockOv').hidden=true;setLockUi(false)}
 slider($('lockSlide'),()=>{$('lockOv').hidden?lockScreen():unlockScreen()});
 $('lockOv').addEventListener('contextmenu',e=>e.preventDefault());
 ['click','touchstart','touchmove','wheel'].forEach(ev=>$('lockOv').addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#lockSlide'))return;e.preventDefault();e.stopPropagation()},{passive:false}));
+
+/* ---- 의견 보내기 (구글 시트로 모으기) ---- */
+/* 아래 따옴표 안에 구글 웹 앱 주소를 넣으면 첫 화면 맨 아래에 '의견 보내기'가 나타남 */
+const FB_URL='https://script.google.com/macros/s/AKfycby8cEPKTXvhuDstCFE3XxNw1X-mmlHQzsMBcJgMMzGrIITBgZVzL6_-GDlqudSWRDjP/exec';
+let fbKind='',fbStar=0,fbBusy=false,fbId='',fbDevTxt='';
+const fbNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const fbSay=(t,bad)=>{$('fbInfo').textContent=t;$('fbInfo').classList.toggle('bad',!!bad)};
+const fbKeep=()=>{try{localStorage.setItem('ride-coach-fb',JSON.stringify({k:fbKind,s:fbStar,t:$('fbTxt').value,id:fbId}))}catch(e){}};
+function fbDraw(){document.querySelectorAll('#fbKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===fbKind));
+document.querySelectorAll('#fbStars button').forEach((b,i)=>{b.classList.toggle('on',i<fbStar);b.setAttribute('aria-pressed',i+1===fbStar)});
+$('fbAgreeRow').hidden=!$('fbTel').value.trim()}
+async function fbDevice(){const u=navigator.userAgent;let m='',v='';
+try{const h=await navigator.userAgentData.getHighEntropyValues(['model','platformVersion']);m=h.model||'';v=`${navigator.userAgentData.platform||''} ${(h.platformVersion||'').split('.')[0]}`.trim()}catch(e){}
+if(!v){const a=u.match(/Android [\d.]+/),i=u.match(/(iPhone|iPad).*? OS (\d+)/);v=a?a[0]:i?`${i[1]} iOS ${i[2]}`:/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'알 수 없는 기기'}
+const b=/SamsungBrowser\/(\d+)/.exec(u),c=/(?:Chrome|CriOS)\/(\d+)/.exec(u);
+return [m,v,b?`삼성 인터넷 ${b[1]}`:c?`크롬 ${c[1]}`:/Safari/.test(u)?'사파리':'',`화면 ${innerWidth}×${innerHeight}`,`글자 ${FSN[fi]}`,matchMedia('(display-mode: standalone)').matches?'홈 화면 앱':'브라우저'].filter(Boolean).join(' · ')}
+async function fbShow(){if(!fbBusy){$('fbForm').hidden=false;$('fbOk').hidden=true;fbSay('');fbDraw()}
+$('fbSheet').classList.add('open');$('fbSheet').querySelector('.panel').scrollTop=0;$('fbClose').focus();fbDevTxt=await fbDevice();$('fbDev').textContent=fbDevTxt}
+function fbHide(){$('fbSheet').classList.remove('open');$('fbOpen').focus({preventScroll:true})}
+async function fbGo(){if(fbBusy)return;const t=$('fbTxt').value.trim(),tel=$('fbTel').value.trim();
+if(!fbKind){fbSay('어떤 의견인지 먼저 골라 주세요.',1);return}
+if(!t){fbSay('내용을 적어 주세요.',1);$('fbTxt').focus();return}
+if(tel&&!$('fbAgree').checked){fbSay('연락처를 보내려면 동의에 표시해 주세요.',1);return}
+fbBusy=true;$('fbSend').disabled=true;fbSay('보내는 중이에요…');
+const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);let ok=false;
+try{if(!fbDevTxt)fbDevTxt=await fbDevice();
+const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:fbId,kind:fbKind,star:fbStar,text:t,tel,dev:fbDevTxt}),signal:ctl.signal});
+ok=r.ok&&(await r.json()).ok===true}catch(e){}
+clearTimeout(to);fbBusy=false;$('fbSend').disabled=false;
+if(!ok){fbKeep();fbSay(navigator.onLine===false?'인터넷이 끊겨 있어요. 쓴 글은 남아 있으니 연결되면 다시 보내 주세요.':'보내지 못했어요. 쓴 글은 남아 있으니 잠시 뒤 다시 눌러 주세요.',1);return}
+fbKind='';fbStar=0;fbId=fbNew();$('fbTxt').value='';$('fbTel').value='';$('fbAgree').checked=false;try{localStorage.removeItem('ride-coach-fb')}catch(e){}
+fbSay('');fbDraw();$('fbForm').hidden=true;$('fbOk').hidden=false;if($('fbSheet').classList.contains('open'))$('fbDone').focus()}
+$('fbStars').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-label="별 ${n}개">★</button>`).join('');
+try{const v=JSON.parse(localStorage.getItem('ride-coach-fb'));if(v){fbKind=v.k||'';fbStar=+v.s||0;$('fbTxt').value=v.t||'';fbId=v.id||''}}catch(e){}
+if(!fbId)fbId=fbNew();
+$('fbKind').onclick=e=>{const b=e.target.closest('button');if(b&&!fbBusy){fbKind=b.dataset.k;fbSay('');fbDraw();fbKeep()}};
+$('fbStars').onclick=e=>{const b=e.target.closest('button');if(b&&!fbBusy){const n=+b.dataset.n;fbStar=fbStar===n?0:n;fbDraw();fbKeep()}};
+$('fbTxt').oninput=()=>{fbSay('');fbKeep()};$('fbTel').oninput=()=>{fbSay('');if(!$('fbTel').value.trim())$('fbAgree').checked=false;fbDraw()};
+$('fbOpen').onclick=fbShow;$('fbClose').onclick=$('fbDone').onclick=fbHide;$('fbSend').onclick=fbGo;
+$('fbSheet').addEventListener('click',e=>{if(e.target===$('fbSheet'))fbHide()});
+$('fbBox').hidden=!FB_URL;
 
 }
 </script>
