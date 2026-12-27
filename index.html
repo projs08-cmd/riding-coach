@@ -79,7 +79,7 @@ header p{margin:0;color:var(--soft);font-size:calc(12px*min(var(--fs,1),1.15));l
 @keyframes wind{to{stroke-dashoffset:-48}}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px)}}
 </style>
-<div class="stickTop"><div class="topFix"><div class="wrap"><div class="topBar"><span class="fsLab">글자 크기</span><div class="slide" id="lockSlide"><i class="fill"></i><button class="knob" aria-label="오른쪽으로 밀어서 화면 잠금"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shk" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button><span class="txt">밀어서 잠금 →</span></div><div class="fsCtl" role="group" aria-label="글자 크기"><button id="fsDown" aria-label="글자 작게"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><span class="fsDots" id="fsDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sr" id="fsStat" role="status">원래대로</span><button id="fsUp" aria-label="글자 크게"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></div></div></div>
+<div class="stickTop"><div class="topFix"><div class="wrap"><div class="topBar" id="topBar"><div class="slide" id="lockSlide"><i class="fill"></i><button class="knob" aria-label="오른쪽으로 밀어서 화면 잠금"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shk" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button><span class="txt">밀어서 잠금 →</span></div><div class="fsCtl" role="group" aria-label="글자 크기"><button id="fsDown" aria-label="글자 작게"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><span class="fsDots" id="fsDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="sr" id="fsStat" role="status">원래대로</span><button id="fsUp" aria-label="글자 크게"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div></div></div></div>
 <header><div class="wrap"><div class="titleRow"><h1>라이딩 코치</h1><div class="bikeCol"><button class="bikeBtn" id="bikeBtn" aria-label="자전거를 눌러 따르릉 벨 울리기"><svg viewBox="0 8 242 124" aria-hidden="true">
 <g class="wind" stroke="#6f7a80" stroke-width="3" stroke-linecap="round" fill="none"><path d="M2 62h18"/><path d="M8 80h12"/><path d="M0 98h20"/></g>
 <g class="ride">
@@ -270,11 +270,10 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   </div>
   <div class="tabP" id="tab-with" hidden>
   <h2 class="tabT">함께</h2>
-  <p class="note" style="margin:0">목표를 정해 같이 탈 때는 <b>라이딩 방</b>, 늘 타는 친구를 응원할 때는 <b>크루</b>를 쓰면 돼요.</p>
   <div class="lib" id="roomBox">
     <h3>함께 라이딩 방</h3>
     <div id="roomIdle">
-      <p class="note" style="margin:0">방을 만들거나 들어가면 서로의 거리·시간·평균 속도가 보여요. 위치는 보내지 않아요.</p>
+      <p class="withT">오늘 같이 탈 사람을 모아 목표를 함께 채워요.</p><p class="note" style="margin:0">서로의 거리·시간·평균 속도가 보여요. 위치는 보내지 않아요.</p>
       <div class="rbtns"><button class="go" id="roomNew">방 만들기</button><button id="roomFind" aria-expanded="false" aria-controls="roomFound">방 찾기</button></div>
       <div id="roomFound" hidden><p class="cstat" id="roomStat" aria-live="polite" style="margin:12px 0 8px"></p><div id="roomRows"></div></div>
     </div>
@@ -282,7 +281,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   </div>
   <div class="lib crew" id="crewBox">
     <h3>크루 응원</h3>
-    <p class="note" style="margin:0">같은 크루 코드를 넣은 친구끼리 지금 달리는 중인지 보고, 응원을 보낼 수 있어요. 위치는 보내지 않아요.</p>
+    <p class="withT">늘 타는 친구가 달리는 걸 보고 응원해요.</p><p class="note" style="margin:0 0 10px">같은 크루 코드를 넣은 친구끼리 이어져요. 위치는 보내지 않아요.</p>
     <div class="row2"><input id="crewIn" maxlength="30" placeholder="크루 코드 (예: 새벽달크루2026)" aria-label="크루 코드"><button class="go" id="crewOk">저장</button></div>
     <p class="cstat" id="crewStat" aria-live="polite"></p>
     <div id="crewList"></div>
@@ -302,6 +301,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   </div>
   <div class="tabP" id="tab-set" hidden>
   <h2 class="tabT">설정</h2>
+  <div class="lib fsBox" id="fsBox"><h3>글자 크기</h3></div>
   <div class="lib" id="nameBox"><h3>부를 이름</h3>
     <p class="note" style="margin:0">출발할 때 다정하게 불러 드려요.</p>
     <div class="row2"><input id="nameIn" maxlength="12" placeholder="예: 진심 라이더" aria-label="부를 이름" autocomplete="off"><button class="go" id="nameOk">저장</button></div>
@@ -422,7 +422,9 @@ body.riding .now{padding:14px 16px}
 body.riding .now .k{min-height:32px;padding:0 62px}
 body.riding .stats{margin:10px 0 4px}body.riding .tsub{margin-bottom:8px}
 body.riding .say{min-height:0}
-.fsLab{font-size:calc(14px*min(var(--fs,1),1.15));color:var(--soft)}body.riding .fsLab,body.isLocked .fsLab{display:none}
+body:not(.riding):not(.isLocked) .topFix{padding:env(safe-area-inset-top) 0 0;border:0}body:not(.riding):not(.isLocked) .topBar{display:none}
+.fsBox{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.fsBox h3{margin:0}
+.withT{margin:0 0 4px;font-size:calc(16px*var(--fs,1));font-weight:600;line-height:1.5;word-break:keep-all}
 body:not(.riding):not(.isLocked) #lockSlide{display:none}
 #doneTitle{margin-top:14px}
 .pulseRow{position:relative}.rideClk{position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:calc(50% - 72px);text-align:center;white-space:nowrap;color:var(--ink)}.rideClk.r{left:auto;right:-10px}
@@ -1734,7 +1736,7 @@ k.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='End'){e.preve
 k.addEventListener('click',e=>e.preventDefault())}
 function setLockUi(on){const el=$('lockSlide');el.classList.toggle('locked',on);document.body.classList.toggle('isLocked',on);el.querySelector('.txt').textContent=on?'밀어서 해제 →':'밀어서 잠금 →';el.querySelector('.knob').setAttribute('aria-label',on?'오른쪽으로 밀어서 화면 잠금 해제':'오른쪽으로 밀어서 화면 잠금');el.querySelector('.shk').setAttribute('d',on?'M8 11V8a4 4 0 0 1 7.5-2':'M8 11V8a4 4 0 0 1 8 0v3');['fsDown','fsUp'].forEach(id=>$(id).tabIndex=on?-1:0)}
 function lockScreen(){$('lockOv').hidden=false;$('toast').hidden=true;setLockUi(true)}
-function unlockScreen(){$('lockOv').hidden=true;setLockUi(false)}
+function unlockScreen(){$('lockOv').hidden=true;setLockUi(false);rideView()}
 slider($('lockSlide'),()=>{$('lockOv').hidden?lockScreen():unlockScreen()});
 $('lockOv').addEventListener('contextmenu',e=>e.preventDefault());
 ['click','touchstart','touchmove','wheel'].forEach(ev=>$('lockOv').addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#lockSlide'))return;e.preventDefault();e.stopPropagation()},{passive:false}));
@@ -1820,7 +1822,9 @@ const rideClk=()=>{const d=new Date(),h=d.getHours(),t=`${h%12||12}:${String(d.g
 if(R&&!R.done){if(R.coolEnd){l='마무리 남음';v=fmt(Math.max(0,R.coolEnd-R.sec))}else if(!R.open&&!R.dest){const g=R.sec-R.seg[3][1];l=R.over?'완주 뒤':'코스 남음';v=(R.over?'+':'')+fmt(Math.abs(g))}}
 $('rideClk').innerHTML=`<small>지금 ${h<12?'오전':'오후'}</small><b>${t}</b>`;$('rideLeft').innerHTML=v?`<small>${l}</small><b>${v}</b>`:'';
 const w=$('rideClk').clientWidth-4,bs=[...document.querySelectorAll('.rideClk b')];if(w<20)return;let z=38;for(const b of bs){b.style.fontSize='38px';if(b.offsetWidth>w)z=Math.min(z,Math.floor(38*w/b.offsetWidth))}bs.forEach(b=>b.style.fontSize=z+'px')};
-const rideView=()=>{document.body.classList.toggle('riding',!$('ride').hidden);rideClk()};setInterval(()=>{if(!$('ride').hidden)rideClk()},1000);
+const rideView=()=>{const on=!$('ride').hidden,fs=document.querySelector('.fsCtl');document.body.classList.toggle('riding',on);
+/* 글자 크기: 평소에는 설정에, 라이딩 중에는 잠금 옆에 */
+const to=on||document.body.classList.contains('isLocked')?$('topBar'):$('fsBox');if(fs.parentNode!==to)to.append(fs);rideClk()};setInterval(()=>{if(!$('ride').hidden)rideClk()},1000);
 new MutationObserver(rideView).observe($('ride'),{attributes:true,attributeFilter:['hidden']});rideView();
 
 /* ---- 인터넷이 없어도 열리게 ---- */
