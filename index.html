@@ -139,7 +139,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 #liveBox{position:relative;margin-top:8px;isolation:isolate}.map{isolation:isolate}.liveMap{height:230px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#14181b}
 .meBtn{position:absolute;right:10px;bottom:34px;z-index:500;background:var(--go);color:#0b0d0f;border:0;border-radius:999px;font-weight:800;padding:8px 12px;min-height:40px;font-size:calc(14px*var(--fs,1));box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .liveNote{margin:6px 2px 0;font-size:calc(12px*var(--fs,1));color:var(--soft)}
-.today{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;margin:14px 0 0;padding:0 2px}
+.today{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;margin:4px 0 16px;padding:0 2px}
 .today .dt{font-size:calc(15px*var(--fs,1));color:var(--soft)}
 .today .dt b{display:block;font:italic 800 calc(30px*min(var(--fs,1),1))/1.05 var(--num);color:var(--ink)}
 .today .st{text-align:right;font-size:calc(13px*var(--fs,1));color:var(--soft)}
@@ -231,6 +231,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
 <section id="setup" class="wrap">
   <div class="tabP" id="tab-home">
   <div class="hello" id="hello"></div>
+  <div class="today" aria-live="off"><div class="dt" id="dt"></div><div class="st" id="todayStat"></div></div>
   <div class="pick"><h2 id="courseLbl">오늘의 코스</h2><select class="course" id="course" aria-labelledby="courseLbl"></select></div>
   <div class="lib dest" id="destBox" hidden>
     <h3>목적지</h3>
@@ -266,7 +267,6 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
     <div class="mset"><label for="recUse">마음코칭 목소리</label><select id="recUse"><option value="mix">내 녹음 먼저 (없으면 휴대폰 목소리)</option><option value="only">내가 녹음한 글만 듣기</option><option value="off">휴대폰 목소리만</option></select></div>
   </div>
   <div class="qp" id="wxBox" aria-live="polite" hidden></div>
-  <div class="today" aria-live="off"><div class="dt" id="dt"></div><div class="st" id="todayStat"></div></div>
   </div>
   <div class="tabP" id="tab-with" hidden>
   <h2 class="tabT">함께</h2>
