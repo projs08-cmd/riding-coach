@@ -336,7 +336,7 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
   <div class="lib" id="glassBox">
     <h3>스마트 글래스</h3>
     <label class="opt" style="margin:8px 0 0"><input type="checkbox" id="glassChk" autocomplete="off"> 스마트 글래스에 보여 주기</label>
-    <p class="note">1km마다, 구간이 바뀔 때 거리·시간·속도를 휴대폰 알림으로 보내요. 글래스 앱(Hi Rokid)에서 휴대폰 알림을 켜 두면 글래스에 떠요.</p>
+    <p class="note">1km마다, 구간이 바뀔 때 거리·시간·속도를 휴대폰 알림으로 보내요. '목적지까지' 코스에서는 남은 거리와 도착 예정 시각을 보내요. 글래스 앱(Hi Rokid)에서 휴대폰 알림을 켜 두면 글래스에 떠요.</p>
     <button id="glassTry" style="width:100%;margin-top:10px">시험 알림 보내기</button>
     <p class="note" id="glassNote" role="status"></p>
   </div>
@@ -902,7 +902,13 @@ $('glassChk').onchange=async e=>{const want=e.target.checked;if(!want){on=false;
 $('glassTry').onclick=async()=>{if(!await ask())return;try{await send('라이딩 코치 시험','3km · 12분 · 시속 18km');say('보냈어요. 휴대폰에만 뜨면 Hi Rokid 앱의 알림 설정에서 크롬(또는 라이딩 코치)을 켜 주세요.')}catch(e){say('보내지 못했어요. 앱을 닫았다가 다시 열어 주세요.')}};
 /* 위치 신호가 오래됐으면 지금 속도 대신 평균 속도를 보냄 */
 const spd=()=>R.demo||(R.fix&&Date.now()-R.fix<8000)?`시속 ${Math.round(R.spd)}km`:(R.sec>=20?`평균 시속 ${Math.round(R.km/(R.sec/3600))}km`:'');
-const tick=()=>{if(!R||R.done)return;const k=Math.floor(R.km),ph=R.phase,np=ph!==R.gPh,nk=k>(R.gKm||0);if(!np&&!nk)return;R.gPh=ph;R.gKm=Math.max(k,R.gKm||0);if(!on||!ok())return;
+/* 목적지 코스: 남은 거리가 1km 줄 때마다, 구간이 바뀔 때, 500m 남았을 때 남은 거리와 도착 시각을 보냄 */
+const left=m=>m<.95?`${Math.round(m*100)*10}m`:`${m.toFixed(1)}km`;
+const destTick=()=>{const m=R.rem;if(m==null)return;const ph=R.phase,np=ph!==R.gPh,k=Math.floor(m);if(R.gRem==null)R.gRem=k;
+const nk=k<R.gRem&&m>=.6&&!(R.gAt-m<.3),near=!R.gNear&&m<.5&&R.d0>.8;R.gRem=Math.min(R.gRem,k);if(!np&&!nk&&!near)return;const first=R.gPh==null&&ph===0;R.gPh=ph;R.gAt=m;if(near)R.gNear=true;if(!on||!ok())return;
+const e=destEta(),eta=e?`도착 예정 ${e}`:'';
+send((R.demo?'[시연] ':'')+(first||!np||near?`남은 거리 ${left(m)}`:PH[ph].name),first?'출발했어요. 안전하게 달려요.':[np&&!near?`남은 거리 ${left(m)}`:'',eta,spd()].filter(Boolean).join(' · ')).catch(()=>{})};
+const tick=()=>{if(!R||R.done)return;if(R.dest){destTick();return}const k=Math.floor(R.km),ph=R.phase,np=ph!==R.gPh,nk=k>(R.gKm||0);if(!np&&!nk)return;R.gPh=ph;R.gKm=Math.max(k,R.gKm||0);if(!on||!ok())return;
 const name=R.open&&ph===1?'자유 달리기':PH[ph].name,t=`${Math.floor(R.sec/60)}분`;
 const first=np&&ph===0&&R.sec<60;
 send((R.demo?'[시연] ':'')+(np?name:`${k}km`),first?'출발했어요. 안전하게 달려요.':[np?`${R.km.toFixed(1)}km`:'',t,spd()].filter(Boolean).join(' · ')).catch(()=>{})};
