@@ -333,6 +333,13 @@ h2{font-size:calc(22px*var(--fs,1));margin:0 0 12px}
     <label class="opt" style="margin:10px 0 0;font-weight:400;font-size:calc(15px*var(--fs,1))"><input type="checkbox" id="introChk"> 곡이 시작할 때 곡 소개하기</label>
     <p class="note" id="voiceNote" style="margin:8px 0 0"></p>
   </div>
+  <div class="lib" id="glassBox">
+    <h3>스마트 글래스</h3>
+    <label class="opt" style="margin:8px 0 0"><input type="checkbox" id="glassChk" autocomplete="off"> 스마트 글래스에 보여 주기</label>
+    <p class="note">1km마다, 구간이 바뀔 때 거리·시간·속도를 휴대폰 알림으로 보내요. 글래스 앱(Hi Rokid)에서 휴대폰 알림을 켜 두면 글래스에 떠요.</p>
+    <button id="glassTry" style="width:100%;margin-top:10px">시험 알림 보내기</button>
+    <p class="note" id="glassNote" role="status"></p>
+  </div>
   <div class="lib"><h3>시연 모드</h3>
   <label class="opt" style="margin:8px 0 0"><input type="checkbox" id="demo" autocomplete="off"> 실제로 안 달리고 미리 보기 (가상 경로)</label>
     <p class="note">실제로 달릴 때는 꺼 두세요. 앱을 새로 열면 저절로 꺼져요.</p></div>
@@ -835,7 +842,7 @@ keepOn();holdLive();
 if(!demo){if(!navigator.geolocation){noGps('이 화면에서는 위치를 쓸 수 없어 기록할 수 없어요.');return}watchGps()}
 timer=setInterval(tick,1000);tick();setTimeout(liveInit,50)}
 /* 위치를 못 쓰면 가상 기록을 만들지 않고 출발을 취소함 */
-function noGps(m){if(!R||R.done)return;R.done=true;clearInterval(timer);if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}clearMe();stopMusic();try{webNo++;webCut=Date.now();speechSynthesis.cancel()}catch(e){}try{lock?.release()}catch(e){}dropDraft();$('ask').hidden=true;$('ride').hidden=true;$('setup').hidden=false;note(m)}
+function noGps(m){if(!R||R.done)return;R.done=true;Glass.clear();clearInterval(timer);if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}clearMe();stopMusic();try{webNo++;webCut=Date.now();speechSynthesis.cancel()}catch(e){}try{lock?.release()}catch(e){}dropDraft();$('ask').hidden=true;$('ride').hidden=true;$('setup').hidden=false;note(m)}
 /* ---- 화면이 꺼져도 이어가기 ---- */
 function watchGps(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=navigator.geolocation.watchPosition(p=>gps(p),gpsErr,{enableHighAccuracy:true,maximumAge:0})}
 /* 실제로 달리던 기록은 신호가 끊겨도 시연 모드로 바꾸지 않음 */
@@ -875,6 +882,31 @@ function dropDraft(){draftJob=draftJob.then(()=>draftDb(o=>o.delete('now'))).cat
 function holdLive(){try{navigator.locks?.request('ride-coach-live',()=>new Promise(ok=>{if(!R||R.done)ok();else letGo=ok})).catch(()=>{})}catch(e){}}
 function recover(){const go=async()=>{const v=await draftDb(o=>o.get('now'));if(!v)return;const r=v.ride;if(r.km>=.05){await tx('readwrite',s=>s.put(r),'rides');rides=[r,...rides.filter(x=>x.id!==r.id)].sort((x,y)=>y.id-x.id);hist.unshift({date:r.date,km:r.km,sec:r.sec,all:r.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}drawHist();note('지난번에 갑자기 닫힌 라이딩을 지난 기록에 되살렸어요.')}await draftDb(o=>o.delete('now'))};
 try{if(navigator.locks)navigator.locks.request('ride-coach-live',{ifAvailable:true},l=>l?go():0).catch(()=>{});else go().catch(()=>{})}catch(e){}}
+/* ---- 스마트 글래스: 휴대폰 알림으로 보내면 글래스 앱이 렌즈에 띄워 줌 ----
+   알림은 늘 새로 보내고 앞의 것은 지움. 알림이 안 되어도 라이딩과 기록에는 영향이 없음 */
+const Glass=(()=>{const TAG='ride-glass-',can='Notification' in window&&'serviceWorker' in navigator;let on=false,n=0,gen=0,job=Promise.resolve();
+const ok=()=>can&&Notification.permission==='granted';
+try{on=ok()&&localStorage.getItem('ride-coach-glass')==='on'}catch(e){}
+const say=m=>{$('glassNote').textContent=m};
+const BLOCK='알림이 막혀 있어요. 크롬에서 이 앱의 사이트 설정 → 알림을 허용으로 바꿔 주세요.';
+const reg=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(new Error('sw')),5000))]);
+const wipe=async(g,keep)=>{for(const x of await g.getNotifications())if(x.tag.startsWith(TAG)&&x.tag!==keep)x.close()};
+const send=(title,body)=>{const my=gen;return job=job.catch(()=>{}).then(async()=>{const g=await reg();if(my!==gen)return;const tag=TAG+Date.now()+'-'+(++n);await g.showNotification(title,{body,tag,lang:'ko'});await wipe(g,tag)})};
+const clear=()=>{gen++;if(ok())job=job.catch(()=>{}).then(async()=>wipe(await reg())).catch(()=>{})};
+const ask=async()=>{if(!can){say('이 화면에서는 알림을 보낼 수 없어요. 크롬에서 앱 주소로 열어 주세요.');return false}
+if(Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+if(!ok()){say(Notification.permission==='denied'?BLOCK:'알림을 허용해야 글래스에 보여 줄 수 있어요.');return false}return true};
+const save=()=>{$('glassChk').checked=on;try{localStorage.setItem('ride-coach-glass',on?'on':'off')}catch(e){}};
+$('glassChk').checked=on;
+$('glassChk').onchange=async e=>{const want=e.target.checked;if(!want){on=false;save();clear();say('');return}on=await ask();save();if(on)say("켰어요. '시험 알림 보내기'로 글래스에 뜨는지 확인해 보세요.")};
+$('glassTry').onclick=async()=>{if(!await ask())return;try{await send('라이딩 코치 시험','3km · 12분 · 시속 18km');say('보냈어요. 휴대폰에만 뜨면 Hi Rokid 앱의 알림 설정에서 크롬(또는 라이딩 코치)을 켜 주세요.')}catch(e){say('보내지 못했어요. 앱을 닫았다가 다시 열어 주세요.')}};
+/* 위치 신호가 오래됐으면 지금 속도 대신 평균 속도를 보냄 */
+const spd=()=>R.demo||(R.fix&&Date.now()-R.fix<8000)?`시속 ${Math.round(R.spd)}km`:(R.sec>=20?`평균 시속 ${Math.round(R.km/(R.sec/3600))}km`:'');
+const tick=()=>{if(!R||R.done)return;const k=Math.floor(R.km),ph=R.phase,np=ph!==R.gPh,nk=k>(R.gKm||0);if(!np&&!nk)return;R.gPh=ph;R.gKm=Math.max(k,R.gKm||0);if(!on||!ok())return;
+const name=R.open&&ph===1?'자유 달리기':PH[ph].name,t=`${Math.floor(R.sec/60)}분`;
+const first=np&&ph===0&&R.sec<60;
+send((R.demo?'[시연] ':'')+(np?name:`${k}km`),first?'출발했어요. 안전하게 달려요.':[np?`${R.km.toFixed(1)}km`:'',t,spd()].filter(Boolean).join(' · ')).catch(()=>{})};
+return {tick,clear}})();
 function tick(){const now=Date.now();if(now<R.last)R.last=now;const dt=Math.round((now-R.last)/1000);R.last+=dt*1000;if(now-draftAt>10000)saveDraft();
 if(R.paused){if(!R.demo){R.all+=dt;$('tsub').textContent=tsub()}if(Date.now()-lastPub>15000)pubMe();return}const total=R.seg[3][1];const step=R.demo?(R.dest?15:R.open?30:Math.max(10,Math.round(total/120))):dt;
 let mv;if(R.demo){if(R.halt>0){R.halt--;mv=false}else{mv=true;if(R.phase>0&&R.all>120&&Math.random()<.06)R.halt=2}}else if(R.fix&&now-R.fix<8000)mv=R.spd>=2;else if(R.hid){mv=true;R.guess+=step}else{mv=false;R.miss+=step}
@@ -886,7 +918,7 @@ if(i!==R.phase){R.phase=i;const p=PH[i];const free=R.open&&i===1;$('stage').text
 else if(R.dest){if(destTalk())return}
 else if(R.km>=R.nextKm){R.nextKm=Math.floor(R.km);speak(`${R.nextKm}킬로미터 돌파! 아주 잘하고 계세요~!`);R.nextKm++}
 if(R.dest){const B=[0,.1,.5,.9,1];document.querySelectorAll('#track b').forEach((b,k)=>{b.style.width=`${Math.max(0,Math.min(1,(R.maxP-B[k])/(B[k+1]-B[k])))*100}%`})}else document.querySelectorAll('#track b').forEach((b,k)=>{const [a,z]=R.seg[k];b.style.width=`${z===I?(R.sec>a?100:0):Math.max(0,Math.min(1,(R.sec-a)/(z-a)))*100}%`});
-$('spd2').textContent=R.spd.toFixed(1);$('spd').textContent=(R.sec>=20?R.km/(R.sec/3600):0).toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);$('tsub').textContent=tsub();liveUpd();Mind.tick();
+$('spd2').textContent=R.spd.toFixed(1);$('spd').textContent=(R.sec>=20?R.km/(R.sec/3600):0).toFixed(1);$('dst').textContent=R.km.toFixed(2);$('tm').textContent=fmt(R.sec);$('tsub').textContent=tsub();liveUpd();Mind.tick();Glass.tick();
 if(Date.now()-lastPub>15000||R.phase!==R.pubPh){R.pubPh=R.phase;pubMe()}const sure=!(R.guess&&(R.hid||now-R.shown<20000));
 if(R.coolEnd&&R.sec>=R.coolEnd&&sure){finish();return}
 /* 코스를 마쳐도 기록은 끝내기를 누를 때까지 이어감 (시연 모드는 잠시 뒤 끝냄) */
@@ -897,7 +929,7 @@ if(mv)R.still=0;else{R.still=(R.still||0)+dt;if(R.still>=300&&!R.asked){R.asked=
 function tsub(){return `${R.dest?'출발 후':'전체'} ${fmt(R.all)} · 멈춘 시간 ${fmt(R.all-R.sec)}`}
 function finish(){if(R.done)return;
 if(!R.demo&&!R.paused&&R.gap&&R.fix&&Date.now()-R.fix>10000&&R.settled!==2){if(R.settled)return;R.settled=1;const me=R,end=()=>{if(R!==me||me.done)return;me.settled=2;finish()};note('화면이 꺼져 있던 동안의 거리를 확인하고 끝낼게요…');navigator.geolocation.getCurrentPosition(p=>{if(R===me&&!me.done)gps(p,true);end()},end,{enableHighAccuracy:true,maximumAge:0,timeout:8000});return}
-$('endAsk').hidden=true;clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
+$('endAsk').hidden=true;clearInterval(timer);if(!R.done&&!R.arrived)bell();R.done=true;Glass.clear();clearMe();stopMusic();if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null}try{lock?.release()}catch(e){}
 if(!R.arrived)speak(`오늘 ${R.km.toFixed(1)}킬로미터를 달렸어요! 정말 수고 많으셨어요~!`);
 const ride=rideOf(Date.now()),date=ride.date;
 hist.unshift({date,demo:!!R.demo,km:R.km,sec:R.sec,all:R.all});try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,30)))}catch(e){}

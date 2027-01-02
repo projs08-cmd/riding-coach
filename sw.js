@@ -58,3 +58,13 @@ async function lib(e) {
   if (res.ok || res.type === 'opaque') e.waitUntil(c.put(e.request.url, res.clone()));
   return res;
 }
+
+/* 스마트 글래스용 알림을 누르면 열려 있는 앱으로 돌아가기 */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const mine = all.find(c => c.url.startsWith(self.registration.scope));
+    return mine ? mine.focus() : self.clients.openWindow('./');
+  })());
+});
